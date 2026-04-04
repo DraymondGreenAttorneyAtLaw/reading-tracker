@@ -32,6 +32,14 @@ body{font-family:var(--font-sans);color:var(--color-text-primary);font-size:14px
 .tab{padding:7px 11px;color:rgba(196,151,58,.42);cursor:pointer;font-size:11px;letter-spacing:.7px;text-transform:uppercase;border:none;background:none;white-space:nowrap;font-family:inherit;border-right:0.5px solid rgba(196,151,58,.1)}
 .tab:hover{color:#C4973A}
 .tab.on{background:#C4973A;color:#1C1408;font-weight:500}
+/* ── Data bar ── */
+.data-bar{display:flex;justify-content:flex-end;gap:8px;padding:5px 10px;background:#1a1410;border-bottom:0.5px solid rgba(196,151,58,.12)}
+.data-btn{background:none;border:none;cursor:pointer;font-size:10px;color:rgba(196,151,58,.45);font-family:inherit;padding:2px 6px;border-radius:4px;letter-spacing:.4px;transition:all .15s;display:flex;align-items:center;gap:4px}
+.data-btn:hover{color:#C4973A;background:rgba(196,151,58,.08)}
+.data-btn svg{width:11px;height:11px;fill:currentColor;flex-shrink:0}
+/* ── Import feedback toast ── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1C1408;border:1px solid rgba(196,151,58,.5);color:#C4973A;font-size:12px;padding:8px 18px;border-radius:99px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
 .view{display:none;padding:12px}
 .view.on{display:block}
 .srch-wrap{position:relative;margin-bottom:10px}
@@ -222,6 +230,18 @@ body{font-family:var(--font-sans);color:var(--color-text-primary);font-size:14px
   <button class="tab" onclick="showV('booker',this)">Booker Prize</button>
   <button class="tab" onclick="showV('pulitzer',this)">Pulitzer Prize</button>
 </div>
+<div class="data-bar">
+  <button class="data-btn" onclick="exportData()" title="Download your data as a backup file">
+    <svg viewBox="0 0 16 16"><path d="M8 12.586l-3.293-3.293a1 1 0 0 0-1.414 1.414l5 5a1 1 0 0 0 1.414 0l5-5a1 1 0 0 0-1.414-1.414L9 12.586V2a1 1 0 0 0-2 0v10.586z"/></svg>
+    Export
+  </button>
+  <button class="data-btn" onclick="document.getElementById('import-input').click()" title="Restore from a backup file">
+    <svg viewBox="0 0 16 16"><path d="M8 3.414l3.293 3.293a1 1 0 0 0 1.414-1.414l-5-5a1 1 0 0 0-1.414 0l-5 5a1 1 0 0 0 1.414 1.414L7 3.414V14a1 1 0 0 0 2 0V3.414z"/></svg>
+    Import
+  </button>
+  <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(this)">
+</div>
+<div class="toast" id="toast"></div>
 <div id="v-projects" class="view on"></div>
 <div id="v-completed" class="view"></div>
 <div id="v-booker" class="view"></div>
@@ -445,6 +465,54 @@ function prizeTab(list,prefix,projName,title,subtitle){
 }
 function rBk(){document.getElementById('v-booker').innerHTML=prizeTab(BK,'bk_','Booker','Booker Prize — 21st Century','2000 – present · 2019 had joint winners · drag ranked items to reorder');}
 function rPz(){document.getElementById('v-pulitzer').innerHTML=prizeTab(PZ,'pz_','Pulitzer','Pulitzer Prize for Fiction','2000 – present · drag ranked items to reorder');}
+// ── Export ──
+function exportData(){
+  const payload={...ST,_exported:new Date().toISOString(),_version:'v27'};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const date=new Date().toISOString().slice(0,10);
+  a.href=url;
+  a.download=`reading_tracker_${date}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Data exported ✓');
+}
+
+// ── Import ──
+function importData(input){
+  const file=input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async(e)=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      // Validate it looks like our data
+      if(typeof data.reads!=='object')throw new Error('Invalid file');
+      // Restore state — seeds still apply as fallback
+      ['reads','rnk','custom','order','cardOrder','topTen','edits','notes','dates'].forEach(k=>{
+        if(data[k]!==undefined)ST[k]=data[k];
+      });
+      await sv();
+      render();
+      showToast('Data restored ✓');
+    }catch(err){
+      showToast('Error: not a valid backup file');
+    }
+    input.value=''; // reset so same file can be re-imported if needed
+  };
+  reader.readAsText(file);
+}
+
+// ── Toast notification ──
+function showToast(msg){
+  const t=document.getElementById('toast');
+  if(!t)return;
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
 load();
 if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
 </script>
