@@ -1,14 +1,23 @@
 {
-  "name": "2026 Reading Tracker",
-  "short_name": "Reading",
-  "description": "Personal reading tracker — Pulitzer, Booker, and beyond",
+  "name": "Reading Widget",
+  "short_name": "Reading Widget",
+  "description": "Personal reading tracker \u2014 Pulitzer, Booker, and beyond",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#1C1408",
-  "theme_color": "#C4973A",
+  "background_color": "#141413",
+  "theme_color": "#d97757",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
