@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading Widget</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#141413">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reading Widget">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.tw{--tx1:var(--color-text-primary,var(--text-primary,#faf9f5));--tx2:var(--color-text-secondary,var(--text-secondary,#b0aea5));--bg1:var(--color-background-primary,var(--surface-2,#1d1c1a));--bg2:var(--color-background-secondary,var(--bg-neutral,#262521));--bd1:var(--color-border-tertiary,var(--border,#34322e));--bd2:var(--color-border-secondary,var(--border-strong,#46443e));--rl:var(--border-radius-lg,12px);--rm:var(--border-radius-md,8px);--ac:#d97757;--fh:var(--font-sans,system-ui);--fb:var(--font-sans,system-ui);font-family:var(--font-sans,system-ui);color:var(--tx1);font-size:14px;line-height:1.5}
+@media (prefers-color-scheme:light){.tw{--ac:#c4623f}}
+.hdr{background:#141413;padding:10px 16px;text-align:center}
+.hdr-y{font-size:9px;color:rgba(217,119,87,.4);letter-spacing:3px;text-transform:uppercase;margin-bottom:1px}
+.hdr h1{color:var(--ac);font-size:14px;letter-spacing:2.5px;text-transform:uppercase;font-weight:500}
+.tabs{display:flex;background:#141413;border-bottom:1.5px solid var(--ac);overflow-x:auto}
+.tab{padding:7px 11px;color:rgba(217,119,87,.42);cursor:pointer;font-size:11px;letter-spacing:.7px;text-transform:uppercase;border:none;background:none;white-space:nowrap;font-family:inherit;border-right:0.5px solid rgba(217,119,87,.1)}
+.tab:hover{color:var(--ac)}
+.tab.on{background:var(--ac);color:#141413;font-weight:500}
+.undo{display:none;position:sticky;top:0;z-index:5;align-items:center;gap:10px;padding:6px 14px;background:#141413;border-bottom:0.5px solid rgba(217,119,87,.45);color:var(--ac);font-size:12px}
+.undo.show{display:flex}
+.undo span{flex:1}
+.undo button{background:none;border:0.5px solid rgba(217,119,87,.5);color:var(--ac);border-radius:99px;font-size:11px;padding:2px 12px;cursor:pointer;font-family:inherit}
+.undo button:hover{background:rgba(217,119,87,.15)}
+.undo .u-x{border:none;padding:0 4px;font-size:14px;opacity:.6}
+.view{display:none;padding:12px}
+.view.on{display:block}
+.hbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding:7px 12px;border:0.5px solid var(--bd1);border-radius:var(--rl);background:var(--bg2)}
+.hb-goal{display:flex;align-items:center;gap:9px;flex:1;min-width:210px;cursor:pointer}
+.hb-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ac);white-space:nowrap}
+.hb-n{font-size:12px;font-weight:500;color:var(--tx1);white-space:nowrap}
+.hb-bar{flex:1;height:4px;border-radius:2px;background:var(--bd1);overflow:hidden;min-width:60px}
+.hb-bar i{display:block;height:100%;background:var(--ac)}
+.hb-links{display:flex;gap:6px}
+.hb-link{font-size:11px;padding:3px 11px;border-radius:99px;border:0.5px solid rgba(217,119,87,.35);color:var(--ac);cursor:pointer;background:rgba(217,119,87,.06);white-space:nowrap;font-family:inherit}
+.hb-link:hover{background:rgba(217,119,87,.16)}
+.hb-link b{font-weight:500}
+.srch-wrap{position:relative;margin-bottom:10px}
+.srch-wrap input{width:100%;font-size:13px;padding:7px 32px 7px 12px;border-radius:var(--rl);border:0.5px solid var(--bd2);background:var(--bg1);color:var(--tx1);font-family:inherit}
+.srch-wrap input:focus{outline:none;border-color:rgba(217,119,87,.5)}
+.srch-x{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--tx2);font-size:16px;line-height:1;display:none}
+.srch-x.on{display:block}
+.legend{display:flex;gap:12px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--tx2)}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card-wrap-full{grid-column:1/-1}
+.blist-2col{display:grid;grid-template-columns:1fr 1fr}
+.blist-2col .bitem{border-bottom:0.5px solid var(--bd1)}
+.blist-2col .bitem:nth-child(odd){border-right:0.5px solid var(--bd1)}
+.blist-2col .edit-form,.blist-2col .add-form{grid-column:1/-1}
+.card{background:var(--bg1);border-radius:var(--rl);border:0.5px solid var(--bd1);display:flex;flex-direction:column;overflow:hidden;transition:opacity .2s}
+.card.dragging{opacity:.35;border-style:dashed}
+.cstripe{height:3px;flex-shrink:0}
+.chead{padding:7px 10px 7px 12px;border-bottom:0.5px solid var(--bd1);background:var(--bg2);display:flex;align-items:center;gap:8px}
+.chead.draggable{cursor:grab}
+.chead.draggable:active{cursor:grabbing}
+.card-dh{font-size:12px;color:var(--bd2);flex-shrink:0;user-select:none}
+.chead:hover .card-dh{color:var(--tx2)}
+.chead-info{flex:1;min-width:0}
+.ctitle{font-size:13px;font-weight:500;color:var(--tx1)}
+.cdesc{font-size:10px;color:var(--tx2);margin-top:1px;font-style:italic}
+.cadd-btn{width:22px;height:22px;border-radius:50%;border:0.5px solid var(--bd2);background:none;cursor:pointer;font-size:15px;color:var(--tx2);display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;line-height:1;transition:all .15s;font-family:inherit}
+.cadd-btn:hover{border-color:rgba(217,119,87,.6);color:var(--ac);background:rgba(217,119,87,.1)}
+.cadd-btn.active{border-color:rgba(226,75,74,.4);color:#E24B4A;background:rgba(226,75,74,.08);font-size:14px}
+.blist{flex:1}
+.bitem{display:flex;align-items:flex-start;gap:4px;padding:5px 8px;border-bottom:0.5px solid var(--bd1);user-select:none;transition:background .12s,opacity .2s}
+.bitem:last-child{border-bottom:none}
+.bitem:hover{background:var(--bg2)}
+.bitem.dragging{opacity:.3}
+.bitem.rg{background:rgba(217,119,87,.06);border-left:2px solid rgba(217,119,87,.4)}
+.bitem.rg:hover{background:rgba(217,119,87,.1)}
+.bitem.srch-dim{opacity:.28}
+.bitem.srch-match{background:rgba(217,119,87,.05)}
+.bitem.ongoing{border:1px solid var(--ac) !important;border-radius:var(--rm);margin:3px 6px;padding:4px 6px;background:rgba(217,119,87,.06)}
+.bitem.ongoing:hover{background:rgba(217,119,87,.11)}
+.dh{font-size:12px;color:var(--bd2);cursor:grab;flex-shrink:0;line-height:1.65;padding:0 1px;user-select:none}
+.bitem:hover .dh{color:var(--tx2)}
+.bchk{font-size:12px;line-height:1.55;flex-shrink:0;min-width:14px;text-align:center;margin-top:1px;cursor:pointer;font-weight:500}
+.bchk.none{color:var(--tx2);font-size:11px}
+.bchk.rg{color:var(--ac)}
+.bdet{flex:1;min-width:0;cursor:pointer}
+.btit{font-size:12px;font-weight:500;line-height:1.3;color:var(--tx1)}
+.bitem.rg .btit{color:var(--ac)}
+.baut{font-size:11px;color:var(--tx2);line-height:1.3;margin-top:1px}
+.byr{font-size:10px;color:var(--ac);opacity:.7;margin-left:3px}
+.bdaily{font-size:9px;background:rgba(217,119,87,.18);color:var(--ac);padding:1px 6px;border-radius:99px;margin-left:4px;vertical-align:middle;font-weight:500}
+.bnote-dot{width:5px;height:5px;border-radius:50%;background:var(--ac);opacity:.45;flex-shrink:0;margin-top:7px}
+.bedit-btn{background:none;border:none;cursor:pointer;font-size:12px;padding:0 2px;line-height:1.65;flex-shrink:0;font-family:inherit;color:var(--tx2);opacity:.25;transition:opacity .15s}
+.bitem:hover .bedit-btn,.bedit-btn:hover{opacity:.9;color:var(--ac)}
+.edit-form{padding:9px 10px;background:var(--bg2);border-bottom:0.5px solid var(--bd1)}
+.ef-row{display:flex;gap:4px;margin-bottom:5px}
+.ef-row:last-child{margin-bottom:0}
+.ef-input{font-size:12px;padding:5px 8px;border-radius:var(--rm);border:0.5px solid var(--bd2);background:var(--bg1);color:var(--tx1);font-family:inherit;flex:1;min-width:0}
+.ef-input.yr{max-width:70px;flex:none}
+.ef-notes{font-size:11px;padding:5px 8px;border-radius:var(--rm);border:0.5px solid var(--bd2);background:var(--bg1);color:var(--tx1);font-family:inherit;width:100%;resize:vertical;min-height:52px;line-height:1.4}
+.ef-lbl{font-size:10px;color:var(--tx2);white-space:nowrap;padding-top:6px;flex-shrink:0}
+.ef-btn{font-size:11px;padding:4px 9px;border-radius:var(--rm);border:0.5px solid var(--bd2);background:none;cursor:pointer;color:var(--tx2);font-family:inherit;white-space:nowrap;flex-shrink:0}
+.ef-btn:hover{background:var(--bg1)}
+.ef-btn.p{background:var(--ac);color:#141413;border-color:var(--ac);font-weight:500}
+.ef-btn.p:hover{background:#c4663f}
+.ef-btn.lu{background:rgba(217,119,87,.08);color:var(--ac);border-color:rgba(217,119,87,.35)}
+.ef-btn.lu:hover{background:rgba(217,119,87,.18)}
+.ef-btn.lu:disabled{opacity:.5;cursor:default}
+.ef-btn.rm{color:#E24B4A;margin-left:auto}
+.ef-btn.rm:hover{background:rgba(226,75,74,.08)}
+.ef-found{font-size:11px;padding:5px 8px;background:rgba(120,140,93,.06);border:0.5px solid rgba(120,140,93,.25);border-radius:var(--rm);color:#8fa56e;margin-bottom:5px}
+.add-form{padding:10px 12px;background:rgba(217,119,87,.03);border-top:0.5px solid rgba(217,119,87,.2)}
+.add-form-lbl{font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--ac);margin-bottom:7px}
+.add-form-found{font-size:11px;padding:5px 8px;background:rgba(120,140,93,.06);border:0.5px solid rgba(120,140,93,.25);border-radius:var(--rm);color:#8fa56e;margin-bottom:6px}
+.yr-row{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.yr-pill{font-size:12px;padding:4px 13px;border-radius:99px;border:0.5px solid var(--bd2);background:none;color:var(--tx2);cursor:pointer;font-family:inherit}
+.yr-pill:hover{border-color:rgba(217,119,87,.5);color:var(--ac)}
+.yr-pill.on{background:var(--ac);border-color:var(--ac);color:#141413;font-weight:500}
+.yr-pill span{opacity:.65;margin-left:5px;font-size:11px}
+.goal-card{border:0.5px solid rgba(217,119,87,.4);border-radius:var(--rl);padding:10px 14px;margin-bottom:14px;background:rgba(217,119,87,.04)}
+.gc-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gc-lbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ac)}
+.gc-n{font-size:13px;color:var(--tx2)}
+.gc-n b{font-size:18px;font-weight:500;color:var(--tx1)}
+.gc-pct{font-size:11px;color:var(--tx2);margin-left:auto}
+.gc-edit{background:none;border:none;cursor:pointer;color:var(--tx2);font-size:12px;opacity:.5;font-family:inherit}
+.gc-edit:hover{opacity:1;color:var(--ac)}
+.gc-set{margin-left:auto;font-size:11px;background:none;border:0.5px solid rgba(217,119,87,.4);color:var(--ac);border-radius:99px;padding:2px 12px;cursor:pointer;font-family:inherit}
+.gc-bar{position:relative;height:6px;border-radius:3px;background:var(--bd1);margin:9px 0 7px}
+.gc-bar i{display:block;height:100%;border-radius:3px;background:var(--ac)}
+.gc-bar u{position:absolute;top:-3px;width:2px;height:12px;background:var(--tx1);opacity:.45;text-decoration:none}
+.gc-sub{font-size:11px;color:var(--tx2)}
+.gc-err{font-size:11px;color:#E24B4A}
+.tt-section{border-radius:var(--rl);border:1px solid rgba(217,119,87,.4);overflow:hidden;margin-bottom:18px;background:var(--bg1)}
+.tt-hdr{display:flex;align-items:center;gap:10px;padding:9px 14px;background:#141413}
+.tt-star{font-size:15px;color:var(--ac)}
+.tt-title{font-size:11px;font-weight:500;color:var(--ac);letter-spacing:1.5px;text-transform:uppercase;flex:1}
+.tt-badge{font-size:11px;color:rgba(217,119,87,.55);background:rgba(217,119,87,.1);padding:1px 9px;border-radius:99px;border:0.5px solid rgba(217,119,87,.22)}
+.tt-body{padding:4px 0}
+.tt-row{display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:0.5px solid var(--bd1);user-select:none;transition:background .12s}
+.tt-row:last-child{border-bottom:none}
+.tt-row:hover{background:var(--bg2)}
+.tt-row.dragging{opacity:.3}
+.tt-dh{font-size:12px;color:var(--bd2);cursor:grab;flex-shrink:0;user-select:none}
+.tt-row:hover .tt-dh{color:var(--tx2)}
+.tt-num{font-weight:500;min-width:32px;text-align:right;flex-shrink:0;font-size:15px}
+.tt-num.top3{font-size:20px}
+.tt-num.rk-gold{color:var(--ac)}
+.tt-num.rk-blue{color:#6a9bcc}
+.tt-num.rk-orange{color:#788c5d}
+.tt-info{flex:1;min-width:0;padding-left:4px}
+.tt-tit{font-size:12px;font-weight:500;color:var(--tx1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-aut{font-size:11px;color:var(--tx2)}
+.tt-src{font-size:10px;color:rgba(217,119,87,.6);margin-left:5px}
+.tt-rm{background:none;border:none;cursor:pointer;font-size:14px;color:var(--tx2);padding:0 2px;opacity:.3;font-family:inherit;flex-shrink:0;transition:opacity .15s}
+.tt-row:hover .tt-rm{opacity:.7}
+.tt-rm:hover{opacity:1;color:#E24B4A}
+.tt-add{display:flex;gap:6px;align-items:center;padding:9px 12px;border-top:0.5px solid rgba(217,119,87,.15);background:rgba(217,119,87,.03)}
+.tt-add select{flex:1;font-size:12px;padding:5px 8px;border-radius:var(--rm);border:0.5px solid rgba(217,119,87,.3);background:var(--bg1);color:var(--tx1);font-family:inherit;min-width:0}
+.tt-add-btn{font-size:11px;padding:4px 12px;border-radius:var(--rm);border:0.5px solid rgba(217,119,87,.5);background:rgba(217,119,87,.1);color:var(--ac);cursor:pointer;font-family:inherit;white-space:nowrap;font-weight:500;flex-shrink:0}
+.tt-add-btn:hover{background:rgba(217,119,87,.2)}
+.tt-full{padding:9px 14px;font-size:11px;color:rgba(217,119,87,.5);font-style:italic;border-top:0.5px solid rgba(217,119,87,.12)}
+.tt-empty{padding:16px 14px;font-size:11px;color:var(--tx2);font-style:italic;text-align:center}
+.cx-hdr{margin-bottom:8px}
+.cx-title{font-size:12px;color:var(--ac);letter-spacing:2px;text-transform:uppercase;font-weight:500}
+.cx-count{font-size:11px;color:var(--tx2);margin-left:8px}
+.cx-table{width:100%;border-collapse:collapse;font-size:12px}
+.cx-table th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--tx2);padding:5px 8px;border-bottom:1px solid rgba(217,119,87,.25);cursor:pointer;user-select:none;white-space:nowrap;font-weight:500}
+.cx-table th:hover{color:var(--ac)}
+.cx-table th.sorted{color:var(--ac)}
+.cx-table td{padding:4px 8px;border-bottom:0.5px solid var(--bd1);vertical-align:middle}
+.cx-table tr:last-child td{border-bottom:none}
+.cx-table tr:hover td{background:var(--bg2)}
+.cx-n{color:var(--tx2);font-size:10px;min-width:20px;text-align:right}
+.cx-title-cell{font-weight:500;color:var(--tx1);font-size:12px}
+.cx-note-dot{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--ac);opacity:.5;margin-left:4px;vertical-align:middle}
+.cx-author{color:var(--tx2);font-size:11px}
+.cx-year{color:var(--ac);opacity:.7;font-size:11px;white-space:nowrap}
+.cx-proj{font-size:10px;padding:1px 5px;border-radius:99px;white-space:nowrap}
+.cx-date{color:var(--tx2);font-size:11px;white-space:nowrap}
+.cx-act-cell{white-space:nowrap;padding-right:6px}
+.cx-uncheck{background:none;border:none;cursor:pointer;color:var(--tx2);font-size:10px;padding:0 2px;line-height:1;opacity:.25;transition:opacity .15s;font-family:inherit}
+.cx-edit{background:none;border:none;cursor:pointer;color:var(--tx2);font-size:10px;padding:0 2px;line-height:1;opacity:.18;transition:opacity .15s;font-family:inherit}
+.cx-table tr:hover .cx-uncheck,.cx-table tr:hover .cx-edit{opacity:.55}
+.cx-uncheck:hover{opacity:1!important;color:#E24B4A}
+.cx-edit:hover{opacity:1!important;color:var(--ac)}
+.cx-empty{text-align:center;padding:30px 20px;color:var(--tx2);font-size:13px}
+.pzhdr{text-align:center;margin-bottom:10px}
+.pzhdr h2{font-size:12px;color:var(--ac);letter-spacing:2px;text-transform:uppercase;font-weight:500}
+.pzsub{font-size:11px;color:var(--tx2);margin-top:2px}
+.pzpw{max-width:220px;margin:6px auto 12px;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--tx2)}
+.pzbar{flex:1;height:3px;background:var(--bd1);border-radius:2px;overflow:hidden}
+.pzbarf{height:100%;background:var(--ac);border-radius:2px}
+.pz-sec{margin-bottom:14px}
+.pz-sec-lbl{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--ac);border-bottom:0.5px solid rgba(217,119,87,.22);padding-bottom:3px;margin-bottom:6px}
+.pzrk-row{display:flex;align-items:center;gap:7px;padding:6px 8px;border-bottom:0.5px solid var(--bd1);transition:background .12s;user-select:none}
+.pzrk-row:last-child{border-bottom:none}
+.pzrk-row:hover{background:var(--bg2)}
+.pzrk-row.dragging{opacity:.3}
+.pzrk-row.rk-gold{background:rgba(217,119,87,.07);border-left:2px solid rgba(217,119,87,.55);padding-left:6px}
+.pzrk-row.rk-gold:hover{background:rgba(217,119,87,.13)}
+.pzrk-row.rk-gold .pzrk-num{color:var(--ac);font-size:16px}
+.pzrk-row.rk-gold .pzrk-yr{color:var(--ac);opacity:.7}
+.pzrk-row.rk-blue{background:rgba(106,155,204,.05);border-left:2px solid rgba(106,155,204,.45);padding-left:6px}
+.pzrk-row.rk-blue:hover{background:rgba(106,155,204,.1)}
+.pzrk-row.rk-blue .pzrk-num{color:#6a9bcc}
+.pzrk-row.rk-blue .pzrk-yr{color:#6a9bcc;opacity:.7}
+.pzrk-row.rk-orange{background:rgba(120,140,93,.05);border-left:2px solid rgba(120,140,93,.4);padding-left:6px}
+.pzrk-row.rk-orange:hover{background:rgba(120,140,93,.1)}
+.pzrk-row.rk-orange .pzrk-num{color:#788c5d}
+.pzrk-row.rk-orange .pzrk-yr{color:#788c5d;opacity:.7}
+.pzrk-num{font-size:14px;font-weight:500;color:var(--tx2);min-width:28px;text-align:right;flex-shrink:0}
+.pzrk-yr{font-size:10px;color:var(--tx2);opacity:.5;flex-shrink:0;min-width:30px}
+.pzrk-info{flex:1;min-width:0}
+.pzrk-tit{font-size:12px;font-weight:500;color:var(--tx1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pzrk-aut{font-size:11px;color:var(--tx2)}
+.pzrk-date{font-size:10px;color:var(--tx2);white-space:nowrap;opacity:.65}
+.pzrk-edit{background:none;border:none;cursor:pointer;font-size:12px;opacity:.2;color:var(--tx2);font-family:inherit;padding:0 2px;flex-shrink:0;transition:opacity .15s}
+.pzrk-row:hover .pzrk-edit{opacity:.8;color:var(--ac)}
+.pzrk-ck{font-size:11px;cursor:pointer;color:#788c5d;font-weight:500;flex-shrink:0}
+.pzrk-ck:hover{opacity:.6}
+.pzgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px}
+.pzit{display:flex;align-items:center;gap:6px;padding:5px 9px;background:var(--bg1);border:0.5px solid var(--bd1);border-radius:var(--rm);cursor:pointer;transition:background .12s}
+.pzit:hover{background:var(--bg2)}
+.pzit.rg{background:linear-gradient(rgba(217,119,87,.10),rgba(217,119,87,.10)),var(--bg1);border-color:rgba(217,119,87,.35)}
+.pzit.rg .pztit{color:var(--ac)}
+.pzit.rg .pzaut,.pzit.rg .pzyr{color:rgba(217,119,87,.7)}
+.pzit.rg .pzck{color:var(--ac);font-weight:500}
+.pzit.sp{opacity:.28;cursor:default;pointer-events:none;border-style:dashed}
+.pzyr{color:var(--ac);font-weight:500;min-width:28px;flex-shrink:0;font-size:10px}
+.pzbk{flex:1;min-width:0}
+.pztit{font-weight:500;color:var(--tx1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.pzaut{color:var(--tx2);font-size:10px}
+.pzck{flex-shrink:0;font-size:11px;color:var(--tx2)}
+.joint{font-size:9px;color:var(--ac);opacity:.75;margin-left:3px}
+.era-row{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
+.cat-sec-h{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bg2);border-bottom:0.5px solid var(--bd1);border-top:0.5px solid var(--bd1)}
+.cat-sec-h:first-of-type{border-top:none}
+.cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.cat-nm{font-size:12px;font-weight:500;color:var(--tx1)}
+.cat-ds{font-size:10px;color:var(--tx2);font-style:italic;flex:1}
+.cat-ct{font-size:10px;color:var(--tx2)}
+.cat-row .bdet{display:flex;align-items:baseline;gap:14px}
+.cat-row .btit{flex:1.4;min-width:0}
+.cat-row .baut{flex:1;margin-top:0;min-width:0}
+.cat-row .byr{margin-left:6px}
+.dec{margin-bottom:10px}
+.dlbl{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:rgba(217,119,87,.6);border-bottom:0.5px solid rgba(217,119,87,.15);padding-bottom:3px;margin-bottom:5px}
+/* v30 density + polish layer */
+.tw{font-size:13px;line-height:1.35}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1.5px solid var(--ac);outline-offset:1px}
+.tab{padding:7px 12px;transition:color .15s,background .15s}
+.view{padding:10px 12px}
+.hbar{padding:5px 12px;margin-bottom:8px}
+.srch-wrap{margin-bottom:8px}
+.srch-wrap input{padding:5px 30px 5px 12px;font-size:12px}
+.legend{margin-bottom:8px}
+.pgrid{gap:8px}
+.chead{padding:5px 10px 5px 12px}
+.cadd-btn{width:20px;height:20px;font-size:14px}
+.bitem{align-items:center;gap:6px;padding:2px 8px;min-height:24px}
+.dh{line-height:1;opacity:.55}
+.bchk{line-height:1;margin-top:0}
+.bdet{display:flex;align-items:baseline;gap:8px}
+.btit{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.baut{flex:1 1 0;min-width:0;display:flex;align-items:baseline;gap:6px;margin-top:0}
+.bau{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.byr{flex:none;margin:0;font-variant-numeric:tabular-nums}
+.bnote-dot{margin-top:0}
+.bedit-btn{line-height:1}
+.bitem.ongoing{margin:2px 6px;padding:2px 6px}
+.cat-sec-h{padding:4px 12px}
+.cat-row .bdet{gap:16px}
+.cat-row .btit{flex:1.6 1 0}
+.cat-row .baut{flex:1 1 0}
+.goal-card{padding:8px 12px;margin-bottom:10px}
+.yr-row{margin-bottom:8px}
+.tt-section{margin-bottom:14px}
+.tt-hdr{padding:6px 14px}
+.tt-row{padding:3px 12px;gap:8px}
+.tt-num{font-size:13px;min-width:30px;font-variant-numeric:tabular-nums}
+.tt-num.top3{font-size:16px}
+.tt-info{display:flex;align-items:baseline;gap:8px;padding-left:2px}
+.tt-tit{flex:0 1 auto;min-width:0}
+.tt-aut{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cx-table td{padding:2px 8px}
+.cx-table th{padding:4px 8px}
+.pz-sec{margin-bottom:10px}
+.dec{margin-bottom:8px}
+.pzgrid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:3px}
+.pzit{padding:3px 9px;gap:8px}
+.pzbk{display:flex;align-items:baseline;gap:7px}
+.pztit{flex:0 1 auto;min-width:0}
+.pzaut{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pzrk-row{padding:3px 8px;gap:8px}
+.pzrk-row.rk-gold,.pzrk-row.rk-blue,.pzrk-row.rk-orange{padding-left:6px}
+.pzrk-num{font-size:13px;font-variant-numeric:tabular-nums}
+.pzrk-row.rk-gold .pzrk-num{font-size:15px}
+.pzrk-info{display:flex;align-items:baseline;gap:8px}
+.pzrk-tit{flex:0 1 auto;min-width:0}
+.pzrk-aut{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.era-row{margin-bottom:8px}
+.pzit.dn{background:linear-gradient(rgba(120,140,93,.10),rgba(120,140,93,.10)),var(--bg1);border-color:rgba(120,140,93,.3)}
+.pzit.dn .pzck{color:#788c5d;font-weight:500;cursor:pointer;padding:0 2px}
+.pzit.dn .pzck:hover{opacity:.6}
+.pzrn{font-size:10px;font-weight:500;flex:none;font-variant-numeric:tabular-nums}
+.pzrn.rk-gold{color:var(--ac)}.pzrn.rk-blue{color:#6a9bcc}.pzrn.rk-orange{color:#788c5d}
+.pz-tog{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:none;border:none;border-bottom:0.5px solid rgba(217,119,87,.22);padding:4px 0;margin-bottom:6px;font-family:inherit;font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--ac);cursor:pointer}
+.pz-tog b{font-weight:500;opacity:.7}
+.pz-tog:hover{color:#e8957a}
+@media (hover:none){.bedit-btn,.pzrk-edit,.cx-edit,.cx-uncheck,.tt-rm{opacity:.55}}
+@media (max-width:560px){.pgrid{grid-template-columns:1fr}.blist-2col{grid-template-columns:1fr}.blist-2col .bitem:nth-child(odd){border-right:none}.cat-ds{display:none}.hb-goal{min-width:100%}.pzgrid{grid-template-columns:1fr}}
+
+/* v36 brand + density layer */
+.tab.on{color:#141413}
+.hdr{padding:8px 16px;border-bottom:0.5px solid rgba(250,249,245,.08)}
+.tabs{border-bottom:1.5px solid var(--ac);background:#141413}
+.hdr h1,.hdr-y,.tab,.ctitle,.cat-nm,.pzhdr h2,.cx-title,.tt-title,.dlbl,.pz-tog,.pz-sec-lbl,.hb-lbl,.gc-lbl,.yr-pill,.hb-link,.cx-table th,.ef-btn,.add-form-lbl,.tt-add-btn,.gc-set,.undo button,.cat-ct,.tt-badge{font-family:var(--fh)}
+.hdr h1{letter-spacing:3px;font-weight:600}
+.ctitle{font-size:12.5px;font-weight:600;letter-spacing:.2px}
+.cdesc{font-family:var(--fb)}
+.cat-ct{font-size:10px;color:var(--tx2);white-space:nowrap}
+.bchk{display:inline-block;position:relative;width:13px;height:13px;min-width:13px;margin:0 2px;border-radius:50%;border:1.5px solid var(--tx2);background:transparent;font-size:0;cursor:pointer;flex-shrink:0;opacity:.8;transition:border-color .12s,opacity .12s}
+.bchk::before{content:'';position:absolute;inset:-6px}
+.bchk.none:hover{border-color:var(--ac);opacity:1}
+.bchk.rg{border-color:var(--ac);background:linear-gradient(90deg,var(--ac) 50%,transparent 50%);opacity:1}
+.pzck .bchk{display:block}
+.bitem{padding:1px 8px;min-height:21px;gap:7px}
+.btit{font-size:12px;line-height:1.25}
+.baut{font-size:11px;line-height:1.25}
+.byr{font-family:var(--fh);font-size:9.5px}
+.chead{padding:4px 10px 4px 12px}
+.cadd-btn{width:18px;height:18px;font-size:13px}
+.cat-sec-h{padding:2px 12px}
+.cat-row .bdet{gap:16px}
+.cat-row .byr{min-width:34px;text-align:right}
+.hdr-y{font-size:8.5px}
+.hbar{padding:4px 12px;margin-bottom:7px}
+.view{padding:8px 12px}
+.goal-card{padding:6px 12px;margin-bottom:8px}
+.yr-pill{padding:3px 12px}
+.tt-hdr{padding:5px 14px}
+.tt-row{padding:2px 12px}
+.cx-table td{padding:1px 8px}
+.pzit{padding:2px 9px}
+.pzgrid{gap:2px}
+.pzrk-row{padding:2px 8px}
+.pztit,.pzrk-tit,.tt-tit,.cx-title-cell{font-size:12px}
+.pzyr{font-family:var(--fh);font-size:9.5px}
+@media (hover:none){.bitem{min-height:32px}.cadd-btn{width:26px;height:26px}}
+
+/* v37 type system — Poppins = chrome (labels, tabs, buttons, card titles); Lora = reading text + all numerals.
+   Scale 10 / 11 / 12 / 13 / 15. Weights: Lora 400/500/600, Poppins 500/600. */
+.tw{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:13px;line-height:1.35;font-feature-settings:'lnum' 1}
+/* chrome — uppercase micro-labels */
+.hdr-y,.hb-lbl,.gc-lbl,.dlbl,.pz-tog,.pz-sec-lbl,.add-form-lbl,.cx-table th{font-family:var(--fh);font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;line-height:1.3}
+.cx-title,.tt-title,.pzhdr h2{font-family:var(--fh);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase}
+.hdr h1{font-family:var(--fh);font-size:15px;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
+.hdr-y{letter-spacing:.3em}
+.tab{font-family:var(--fh);font-size:11px;font-weight:500;letter-spacing:.08em}
+/* chrome — buttons & pills */
+.yr-pill,.hb-link,.ef-btn,.tt-add-btn,.gc-set,.undo button,.tt-badge,.cat-ct{font-family:var(--fh);font-size:11px;font-weight:500;letter-spacing:.02em}
+.cat-ct{font-size:10px;font-weight:400}
+.yr-pill span{font-size:10px}
+.hb-link b{font-weight:600}
+/* chrome — card titles */
+.ctitle{font-family:var(--fh);font-size:13px;font-weight:600;letter-spacing:.01em}
+.cat-nm{font-family:var(--fh);font-size:12px;font-weight:500}
+/* reading text */
+.btit,.pztit,.pzrk-tit,.tt-tit,.cx-title-cell{font-family:var(--fb);font-size:13px;font-weight:500;line-height:1.25}
+.pztit{font-size:12px}
+.baut,.bau,.pzaut,.pzrk-aut,.tt-aut,.cx-author{font-family:var(--fb);font-size:12px;font-weight:400;line-height:1.25}
+.pzaut{font-size:11px}
+.cdesc,.cat-ds,.pzsub,.gc-sub,.leg,.cx-count,.tt-full,.tt-empty{font-family:var(--fb);font-size:11px;line-height:1.35}
+.cdesc,.cat-ds,.tt-full,.tt-empty{font-style:italic}
+.undo{font-family:var(--fb);font-size:12px}
+.srch-wrap input,.ef-input,.ef-notes,.tt-add select{font-family:var(--fb);font-size:12px}
+.ef-lbl{font-family:var(--fh);font-size:10px;letter-spacing:.04em}
+.ef-found,.add-form-found,.gc-err{font-family:var(--fb);font-size:11px}
+/* numerals — Lora lining, tabular, so years/dates/ranks sit in the reading voice */
+.byr,.pzyr,.cx-year,.cx-date,.cx-n,.pzrk-yr,.pzrk-date,.pzrk-num,.pzrn,.tt-num,.hb-n,.gc-n,.gc-pct{font-family:var(--fb);font-variant-numeric:lining-nums tabular-nums}
+.byr,.cat-row .byr{font-size:11px;font-weight:400;opacity:.8}
+.pzyr{font-size:11px;font-weight:500}
+.cx-year,.cx-date,.pzrk-date,.pzrk-yr{font-size:11px}
+.cx-n{font-size:10px}
+.pzrk-num{font-size:13px;font-weight:600}
+.pzrk-row.rk-gold .pzrk-num{font-size:15px}
+.pzrn{font-size:11px;font-weight:600}
+.tt-num{font-size:14px;font-weight:600}
+.tt-num.top3{font-size:18px}
+.hb-n{font-size:13px;font-weight:600}
+.gc-n{font-size:12px}
+.gc-n b{font-family:var(--fh);font-size:17px;font-weight:600}
+.gc-pct{font-size:11px}
+.cx-proj{font-family:var(--fh);font-size:10px;font-weight:500}
+.joint,.bdaily{font-family:var(--fh);font-size:10px;font-weight:500;letter-spacing:.02em}
+.tt-src{font-family:var(--fh);font-size:10px;font-weight:400}
+.dlbl{letter-spacing:.16em}
+/* v39 reverse in-progress */
+.bedit-btn.stop-btn{opacity:.75;color:var(--ac)}
+.pzit.rg .pzck{display:flex;align-items:center;gap:6px}
+.pzstop{cursor:pointer;color:var(--ac);font-size:12px;line-height:1;padding:2px 3px;opacity:.8}
+.pzstop:hover{opacity:1}
+/* v40 phone layout, touch, contrast, a11y */
+.card,.card-wrap-full{min-width:0}
+.pgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pzgrid{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+.tab{color:rgba(217,119,87,.85)}
+.tab:hover{color:#e8957a}
+.pzrk-yr{opacity:.75}.pzrk-date{opacity:.85}.tt-full{color:rgba(217,119,87,.8)}.tt-src{color:rgba(217,119,87,.85)}
+.bedit-btn{opacity:.5}.cx-edit,.cx-uncheck,.pzrk-edit{opacity:.5}.tt-rm{opacity:.55}
+@media (prefers-color-scheme:light){.tw{--ac:#b3502f}}
+[role=button]:focus-visible,.tab:focus-visible{outline:1.5px solid var(--ac);outline-offset:1px}
+[role=button]{cursor:pointer}
+.bchk{padding:0;-webkit-appearance:none;appearance:none}
+.mv{display:none;gap:0;flex-shrink:0}
+.mv button{background:none;border:none;color:var(--tx2);cursor:pointer;font-family:inherit;font-size:12px;min-width:30px;min-height:30px;padding:0}
+.mv button:hover{color:var(--ac)}
+.cx-sort{display:none;margin-left:auto;font-size:11px;padding:4px 8px;border-radius:var(--rm);border:0.5px solid var(--bd2);background:var(--bg1);color:var(--tx1);font-family:var(--fh)}
+.cx-hdr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cx-count{margin-left:0}
+@media (hover:none){
+  .dh,.tt-dh{display:none}
+  .mv{display:inline-flex}
+  .bitem{min-height:42px;gap:8px}
+  .bchk{width:20px;height:20px;min-width:20px}
+  .bedit-btn,.tt-rm,.cx-edit,.cx-uncheck,.pzrk-edit{min-width:36px;min-height:36px;font-size:16px;opacity:.75}
+  .cadd-btn{width:34px;height:34px;font-size:20px}
+  .pzit{min-height:42px}.pzrk-row{min-height:44px}.tt-row{min-height:46px}
+  .pzstop,.pzit .pzck{min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;font-size:15px}
+  .tab{padding:13px 14px}.yr-pill{padding:8px 15px}.hb-link{padding:8px 13px}.ef-btn{padding:9px 13px;font-size:12px}
+  .gc-edit,.gc-set,.tt-add-btn{min-height:34px}
+  .cx-sort{display:inline-block;min-height:34px}
+}
+@media (max-width:560px){
+  .pgrid{grid-template-columns:minmax(0,1fr)}
+  .cx-sort{display:inline-block}
+  .cx-table thead{display:none}
+  .cx-table,.cx-table tbody{display:block;width:100%}
+  .cx-table tr.cx-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;column-gap:8px;align-items:center;padding:5px 0;border-bottom:0.5px solid var(--bd1)}
+  .cx-table tr.cx-row:last-child{border-bottom:none}
+  .cx-table tr.cx-row td{display:block;border:none;padding:0;background:transparent!important;min-width:0}
+  .cx-table td.cx-n{grid-row:1/3;grid-column:1}
+  .cx-table td.cx-title-cell{grid-column:2;grid-row:1;overflow-wrap:anywhere}
+  .cx-table td.cx-author{grid-column:2;grid-row:2;overflow-wrap:anywhere}
+  .cx-table tr.cx-row td.cx-year,.cx-table tr.cx-row td:nth-child(5){display:none}
+  .cx-table td.cx-date{grid-column:3;grid-row:1/3;text-align:right}
+  .cx-table td.cx-act-cell{grid-column:4;grid-row:1/3}
+  .cx-table tr:not(.cx-row),.cx-table tr:not(.cx-row) td{display:block}
+  .bitem.cat-row .bdet{flex-direction:column;align-items:stretch;gap:1px}
+  .bitem.cat-row .btit,.bitem.cat-row .baut{flex:none;min-width:0}
+  .cat-row .byr{min-width:0;text-align:left}
+  .tt-tit{white-space:normal}
+  .tt-src{display:block;margin-left:0}
+}
+@media (max-width:560px){.hdr h1{font-size:14px}.tab{font-size:10.5px}}
+</style>
+<style>
+:root{--font-sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+html{background:#141413;color-scheme:dark}
+.tw{--ac:#d97757 !important}
+body{background:#141413;color:#faf9f5;min-height:100vh;display:flex;justify-content:center}
+.tw{width:100%;max-width:780px;background:#1d1c1a;min-height:100vh}
+.data-bar{display:flex;justify-content:flex-end;gap:8px;padding:5px 10px;background:#141413;border-bottom:.5px solid rgba(217,119,87,.15)}
+.data-btn{background:none;border:none;cursor:pointer;font-size:11px;color:rgba(217,119,87,.85);font-family:inherit;padding:6px 10px;border-radius:4px;letter-spacing:.4px}
+.data-btn:hover{color:#d97757;background:rgba(217,119,87,.1)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#141413;border:1px solid rgba(217,119,87,.5);color:#d97757;font-size:12px;padding:8px 18px;border-radius:99px;pointer-events:none;opacity:0;transition:opacity .3s;z-index:999;white-space:nowrap}
+.toast.show{opacity:1}
+@media (hover:none){.data-btn{padding:10px 14px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="tw">
+<div class="hdr"><div class="hdr-y" id="hdr-y">2026</div><h1>Reading Tracker</h1></div>
+<div class="tabs" role="tablist">
+  <button class="tab on" role="tab" aria-selected="true" data-v="projects" onclick="showV('projects',this)">Active Projects</button>
+  <button class="tab" role="tab" aria-selected="false" data-v="completed" onclick="showV('completed',this)">Completed</button>
+  <button class="tab" role="tab" aria-selected="false" data-v="booker" onclick="showV('booker',this)">Booker Prize</button>
+  <button class="tab" role="tab" aria-selected="false" data-v="pulitzer" onclick="showV('pulitzer',this)">Pulitzer Prize</button>
+</div>
+<div class="data-bar">
+  <button class="data-btn" onclick="exportData()" title="Download your data as a backup file">&#8595; Export</button>
+  <button class="data-btn" onclick="document.getElementById('import-input').click()" title="Restore from a backup file">&#8593; Import</button>
+  <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(this)">
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="undo" id="undo" role="status" aria-live="polite"></div>
+<div id="v-projects" class="view on" role="tabpanel"></div>
+<div id="v-completed" class="view" role="tabpanel"></div>
+<div id="v-booker" class="view" role="tabpanel"></div>
+<div id="v-pulitzer" class="view" role="tabpanel"></div>
+</div>
+<script>
+// ── localStorage shim matching window.storage API ──
+window.storage={
+  get:async(k)=>{try{const v=localStorage.getItem(k);return v?{key:k,value:v}:null;}catch(e){return null;}},
+  set:async(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}return{key:k,value:v};},
+  delete:async(k)=>{try{localStorage.removeItem(k);}catch(e){}return{key:k,deleted:true};}
+};
+
+const SK='rpt_v4';
+const NOW=new Date(),CUR_YEAR=NOW.getFullYear();
+const NOT_2026=new Set(['pz_2001','pz_2003','pz_2002','pz_2008']);
+const SEED_GOALS={2026:100,2027:50};
+const SEED_BASE={};
+const SEED_CUSTOM=[{"id":"x01","pid":"shortList","t":"Heart the Lover","a":"Lily King","y":"2025","d":"2026-11-24"},{"id":"x02","pid":"shortList","t":"On the Calculation of Volume, Book I","a":"Solvej Balle","y":"2024","d":"2026-11-23"},{"id":"x03","pid":"shortList","t":"The Alchemist, 1612","a":"Ben Jonson","y":"1612","d":"2026-11-20"},{"id":"x04","pid":"shortList","t":"Sing, Unburied, Sing","a":"Jesmyn Ward","y":"2017","d":"2026-11-17"},{"id":"x05","pid":"shortList","t":"I am not Sidney Poitier","a":"Percival L. Everett","y":"2009","d":"2026-11-11"},{"id":"x06","pid":"shortList","t":"Dr. No","a":"Percival L. Everett","y":"2022","d":"2026-11-06"},{"id":"x08","pid":"shortList","t":"Blonde","a":"Joyce Carol Oates","y":"2000","d":"2026-11-01"},{"id":"x09","pid":"shortList","t":"Atonement","a":"Ian McEwan","y":"2001","d":"2026-10-30"},{"id":"x10","pid":"shortList","t":"The Midnight Library","a":"Matt Haig","y":"2020","d":"2026-10-24"},{"id":"x11","pid":"classics","t":"Lolita","a":"Vladimir Nabokov","y":"1955","d":"2026-10-14"},{"id":"x13","pid":"shortList","t":"Both Flesh and Not","a":"David Foster Wallace","y":"2012","d":"2026-09-26"},{"id":"x15","pid":"shortList","t":"Taiwan Travelogue","a":"Shuang-zi Yang","y":"2024","d":"2026-08-29"},{"id":"x16","pid":"business","t":"Supercommunicators","a":"Charles Duhigg","y":"2024","d":"2026-08-27"},{"id":"x17","pid":"shortList","t":"The Trees","a":"Percival Everett","y":"2021","d":"2026-08-22"},{"id":"x18","pid":"business","t":"Contagious","a":"Jonah Berger","y":"2013","d":"2026-08-21"},{"id":"x19","pid":"shortList","t":"Erasure","a":"Percival L. Everett","y":"2001","d":"2026-08-15"},{"id":"x20","pid":"shortList","t":"The Handmaid's Tale","a":"Margaret Atwood","y":"1985","d":"2026-08-13"},{"id":"x21","pid":"lostDogs","t":"No Longer Human","a":"太宰 治","y":"2024","d":"2026-08-07"},{"id":"x22","pid":"lostDogs","t":"Cue the Sun!","a":"Emily Nussbaum","y":"2024","d":"2026-08-06"},{"id":"x23","pid":"shortList","t":"Angel Down","a":"Daniel Kraus","y":"2025","d":"2026-08-02"},{"id":"x24","pid":"lostDogs","t":"In the Garden of Beasts","a":"Erik Larson","y":"2011","d":"2026-07-31"},{"id":"x25","pid":"shortList","t":"Cloud Cuckoo Land","a":"Anthony Doerr","y":"2021","d":"2026-07-28"},{"id":"x26","pid":"shortList","t":"Chain Gang All Stars","a":"Nana Kwame Adjei-Brenyah","y":"2022","d":"2026-07-25"},{"id":"x27","pid":"classics","t":"Heart of Darkness","a":"Joseph Conrad","y":"1899","d":"2026-07-23"},{"id":"x28","pid":"creativity","t":"How to Tell a Story","a":"The Moth","y":"2022","d":"2026-07-23"},{"id":"x29","pid":"redux","t":"The Sun Also Rises","a":"Ernest Hemingway","y":"1926","d":"2026-07-20"},{"id":"x30","pid":"shortList","t":"SPQR","a":"Mary Beard","y":"2015","d":"2026-07-14"},{"id":"x31","pid":"classics","t":"The Oresteia","a":"Aschaelus","y":"458 B.C.","d":"2026-07-09"},{"id":"x32","pid":"shortList","t":"The Ministry of Time","a":"Kaliane Bradley","y":"2024","d":"2026-07-08"},{"id":"x33","pid":"shortList","t":"Circe","a":"Madeline Miller","y":"2018","d":"2026-07-04"},{"id":"x35","pid":"lostDogs","t":"The Idiot","a":"Elif Batuman","y":"1969","d":"2026-06-19"},{"id":"x36","pid":"shortList","t":"If I Die in a Combat Zone, Box Me Up and Ship Me Home","a":"Tim O'Brien","y":"1969","d":"2026-06-13"},{"id":"x37","pid":"shortList","t":"Tomorrow, and Tomorrow, and Tomorrow","a":"Gabrielle Zevin","y":"2022","d":"2026-06-09"},{"id":"x38","pid":"redux","t":"On The Road","a":"Jack Kerouac","y":"1957","d":"2026-06-04"},{"id":"x39","pid":"redux","t":"Into the Wild","a":"Jon Krakauer","y":"1996","d":"2026-06-02"},{"id":"x40","pid":"lostDogs","t":"Signs Preceding the End of the World","a":"Yuri Herrera","y":"2009","d":"2026-06-01"},{"id":"x41","pid":"redux","t":"A Heartbreaking Work of Staggering Genius","a":"Dave Eggers","y":"2000","d":"2026-06-01"},{"id":"x42","pid":"lostDogs","t":"World Travel","a":"Anthony Bourdain","y":"2020","d":"2026-05-29"},{"id":"x43","pid":"lostDogs","t":"The Quiet American","a":"Graham Greene","y":"1940","d":"2026-05-29"},{"id":"x44","pid":"shortList","t":"The Lost City of the Monkey God","a":"Douglas Preston","y":"2017","d":"2026-05-28"},{"id":"x45","pid":"shortList","t":"The Song of Achilles","a":"Madeline Miller","y":"2011","d":"2026-05-27"},{"id":"x46","pid":"shortList","t":"The Director","a":"Daniel Kehlmann","y":"2026","d":"2026-05-23"},{"id":"x47","pid":"oneSitting","t":"Slaughterhouse-Five","a":"Kurt Vonnegut","y":"1969","d":"2026-05-20"},{"id":"x48","pid":"classics","t":"The Aeneid","a":"Virgil","y":"20 B.C.","d":"2026-05-19"},{"id":"x49","pid":"classics","t":"The Odyssey","a":"Homer","y":"800 B.C.","d":"2026-05-16"},{"id":"x50","pid":"classics","t":"The Illiad","a":"Homer","y":"800 B.C.","d":"2026-05-15"},{"id":"x51","pid":"shortList","t":"Pachinko","a":"Min Jin Lee","y":"2017","d":"2026-05-13"},{"id":"x52","pid":"shortList","t":"The White Album","a":"Joan Didion","y":"1979","d":"2026-05-11"},{"id":"x53","pid":"redux","t":"World War Z","a":"Max Brooks","y":"2006","d":"2026-05-10"},{"id":"x54","pid":"creativity","t":"The Creative Act","a":"Rick Rubin","y":"2023","d":"2026-05-09"},{"id":"x55","pid":"classics","t":"Stoner","a":"John Williams","y":"1965","d":"2026-05-06"},{"id":"x56","pid":"shortList","t":"Blood Meridian","a":"Cormac McCarthy","y":"1985","d":"2026-05-05"},{"id":"x57","pid":"lostDogs","t":"Guns, Germs, and Steel","a":"Jared M. Diamond","y":"1997","d":"2026-05-02"},{"id":"x58","pid":"lostDogs","t":"Underworld","a":"Don DeLillo","y":"1997","d":"2026-05-01"},{"id":"x60","pid":"business","t":"Atomic Habits","a":"James Clear","y":"2018","d":"2026-04-28"},{"id":"x61","pid":"business","t":"No Rules Rules","a":"Reed Hastings","y":"2020","d":"2026-04-25"},{"id":"x62","pid":"business","t":"Harvard Business Review Manager's Handbook","a":"HBR","y":"2017","d":"2026-04-22"},{"id":"x65","pid":"philosophy","t":"Ego is the Enemy","a":"Ryan Holiday","y":"2016","d":"2026-04-17"},{"id":"x70","pid":"shortList","t":"The Things They Carried","a":"Tim O'Brien","y":"1990","d":"2026-04-08"}];
+const SEED_EXTRA_DATES={"os2": "2026-11-04", "os1": "2026-04-17", "ld1": "2026-04-18", "ld3": "2026-04-07", "rx2": "2026-04-15", "rx3": "2026-04-11", "bk_2025": "2026-10-10", "bk_2015": "2026-09-05", "bk_2016": "2026-06-27", "bk_2011": "2026-04-30", "bk_2024": "2026-04-19", "bk_2018": "2026-04-16"};
+const SEED_TT={2026:["bk_2016", "x11", "x70", "x26", "x19", "x51", "x41", "pz_2023a", "ld1", "x49"]};
+const SEED_TODO=[{id:'u01',pid:'shortList',t:'A Confederacy of Dunces',a:'John Kennedy Toole',y:'1980'},{id:'u02',pid:'shortList',t:'Dune',a:'Frank Herbert',y:'1965'},{id:'u03',pid:'shortList',t:'Bring Me the Head of Quentin Tarantino',a:'Julián Herbert',y:'2020'},{id:'u04',pid:'shortList',t:'Dangers of Smoking in Bed: Stories',a:'Mariana Enriquez',y:'2009'},{id:'u05',pid:'shortList',t:'Going After Cacciato',a:"Tim O'Brien",y:'1975'},{id:'u06',pid:'lostDogs',t:'IQ84',a:'Haruki Murakami',y:'2009'},{id:'u07',pid:'lostDogs',t:'A Little Life',a:'Hanya Yanagihara',y:'2015'},{id:'u08',pid:'lostDogs',t:'The Guns of August',a:'Barbara Tuchman',y:'1962'},{id:'u09',pid:'classics',t:'Frankenstein; or, The Modern Prometheus',a:'Mary Shelley',y:'1818'},{id:'u10',pid:'classics',t:'Love in the Time of Cholera',a:'Gabriel García Márquez',y:''},{id:'u11',pid:'creativity',t:'The Subtle Art of Not Giving a F*ck',a:'Mark Manson',y:'2016',s:'reading'},{id:'u12',pid:'redux',t:'Catch-22',a:'Joseph Heller',y:'1961'},{id:'u13',pid:'redux',t:'Watchmen',a:'Alan Moore',y:'1987'},{id:'u14',pid:'redux',t:'White Teeth',a:'Zadie Smith',y:'2000'},{id:'u15',pid:'philosophy',t:'Games: Agency As Art',a:'C. Thi Nguyen',y:'2025'},{id:'u16',pid:'business',t:'Project Management for Humans',a:'Brett Harned',y:'2017'}];
+const SEED_READING={bk_2009:'reading',ph1:'reading',rx1:'reading'};
+const SEED_HIDE=['ld2','cl3','bu1','bu2'];
+const SEED_ORDER={shortList:['u01','u02','u03','u04','u05'],lostDogs:['u06','u07','u08'],classics:['u09','u10','cl2','cl1'],creativity:['u11','cr2','cr1','ph2'],redux:['rx1','u12','u13','u14'],philosophy:['ph1','u15','ph3'],business:['u16','bu3']};
+const SEED_BK_RNK=['bk_2016','bk_2024','bk_2015','bk_2018','bk_2025','bk_2011'];
+const SEED_DATES={
+  'pz_2023b':'2026-04-02','pz_2023a':'2026-04-01','pz_2022':'2026-03-28',
+  'pz_2024':'2026-03-25','pz_2013':'2026-03-23','cr0':'2026-03-21',
+  'pz_2014':'2026-03-18','sl3':'2026-03-13','pz_2015':'2026-03-11',
+  'pz_2009':'2026-03-10','pz_2005':'2026-03-07','pz_2010':'2026-03-05',
+  'pz_2006':'2026-03-04','pz_2011':'2026-03-03','pz_2025':'2026-02-26',
+  'pz_2004':'2026-02-25','pz_2020':'2026-02-22','pz_2017':'2026-02-21',
+  'pz_2021':'2026-02-20','pz_2007':'2026-02-18','pz_2018':'2026-02-17',
+  'pz_2000':'2026-02-11','pz_2016':'2026-02-07','mb1':'2026-01-29',
+  'sl2':'2026-01-19','sl1':'2026-01-12','pz_2019':'2026-01-05'
+};
+const SEED_PROJ_READS={'sl1':true,'sl2':true,'sl3':true,'cr0':true,'mb1':true};
+const SEED_PZ_READS={'pz_2000':true,'pz_2001':true,'pz_2002':true,'pz_2003':true,'pz_2004':true,'pz_2005':true,'pz_2006':true,'pz_2007':true,'pz_2008':true,'pz_2009':true,'pz_2010':true,'pz_2011':true,'pz_2013':true,'pz_2014':true,'pz_2015':true,'pz_2016':true,'pz_2017':true,'pz_2018':true,'pz_2019':true,'pz_2020':true,'pz_2021':true,'pz_2022':true,'pz_2023a':true,'pz_2023b':true,'pz_2024':true,'pz_2025':true};
+const SEED_PZ_RNK=[{id:'pz_2023a',t:'Demon Copperhead',a:'Barbara Kingsolver',proj:'Pulitzer'},{id:'pz_2004',t:'The Known World',a:'Edward P. Jones',proj:'Pulitzer'},{id:'pz_2019',t:'The Overstory',a:'Richard Powers',proj:'Pulitzer'},{id:'pz_2001',t:'The Amazing Adventures of Kavalier & Clay',a:'Michael Chabon',proj:'Pulitzer'},{id:'pz_2003',t:'Middlesex',a:'Jeffrey Eugenides',proj:'Pulitzer'},{id:'pz_2016',t:'The Sympathizer',a:'Viet Thanh Nguyen',proj:'Pulitzer'},{id:'pz_2007',t:'The Road',a:'Cormac McCarthy',proj:'Pulitzer'},{id:'pz_2017',t:'The Underground Railroad',a:'Colson Whitehead',proj:'Pulitzer'},{id:'pz_2008',t:'The Brief Wondrous Life of Oscar Wao',a:'Junot Díaz',proj:'Pulitzer'},{id:'pz_2020',t:'The Nickel Boys',a:'Colson Whitehead',proj:'Pulitzer'},{id:'pz_2015',t:'All the Light We Cannot See',a:'Anthony Doerr',proj:'Pulitzer'},{id:'pz_2011',t:'A Visit from the Goon Squad',a:'Jennifer Egan',proj:'Pulitzer'},{id:'pz_2013',t:"The Orphan Master's Son",a:'Adam Johnson',proj:'Pulitzer'},{id:'pz_2023b',t:'Trust',a:'Hernan Diaz',proj:'Pulitzer'},{id:'pz_2025',t:'James',a:'Percival Everett',proj:'Pulitzer'},{id:'pz_2009',t:'Olive Kitteridge',a:'Elizabeth Strout',proj:'Pulitzer'},{id:'pz_2000',t:'Interpreter of Maladies',a:'Jhumpa Lahiri',proj:'Pulitzer'},{id:'pz_2014',t:'The Goldfinch',a:'Donna Tartt',proj:'Pulitzer'},{id:'pz_2021',t:'The Night Watchman',a:'Louise Erdrich',proj:'Pulitzer'},{id:'pz_2022',t:'The Netanyahus',a:'Joshua Cohen',proj:'Pulitzer'},{id:'pz_2024',t:'Night Watch',a:'Jayne Anne Phillips',proj:'Pulitzer'},{id:'pz_2018',t:'Less',a:'Andrew Sean Greer',proj:'Pulitzer'},{id:'pz_2006',t:'March',a:'Geraldine Brooks',proj:'Pulitzer'},{id:'pz_2005',t:'Gilead',a:'Marilynne Robinson',proj:'Pulitzer'},{id:'pz_2010',t:'Tinkers',a:'Paul Harding',proj:'Pulitzer'}];
+const BK_MAP={bk1:'bk_2016',bk2:'bk_2009',bk3:'bk_2015'};
+const KEYS=['reads','rnk','custom','order','cardOrder','topTen','topTens','edits','notes','dates','hidden','goals','base'];
+const PINNED='shortList';
+const ORD=['lostDogs','classics','redux'];
+const CATS=['business','creativity','philosophy'];
+const FULLW=new Set(['lostDogs','classics','redux']);
+const ALL_PIDS=[PINNED,...ORD,'oneSitting',...CATS];
+const ERA={pz:'21',bk:'21'};
+const PROJ={
+  shortList:{name:'The Short List',color:'#6a9bcc',desc:'Ten books worth your full attention.',books:[{id:'sl1',t:'Private Citizens',a:'Tony Tulathimutte',year:'2016'},{id:'sl2',t:'Martyr!',a:'Kaveh Akbar',year:'2024'},{id:'sl3',t:'Transcription',a:'Ben Lerner',year:'2026'},{id:'mb1',t:'Moneyball',a:'Michael Lewis',year:'2003'}]},
+  lostDogs:{name:'Lost Dogs',color:'#d97757',desc:'Long overdue. No more excuses.',books:[{id:'ld1',t:'The Corrections',a:'Jonathan Franzen',year:'2001'},{id:'ld2',t:'The Shadow of the Wind',a:'Carlos Ruiz Zafón',year:'2001'},{id:'ld3',t:'Me Talk Pretty One Day',a:'David Sedaris',year:'2000'}]},
+  classics:{name:'Classics',color:'#b0aea5',desc:'No CliffsNotes allowed.',books:[{id:'cl1',t:'Ulysses',a:'James Joyce',year:'1922'},{id:'cl2',t:'Crime & Punishment',a:'Fyodor Dostoevsky',year:'1866'},{id:'cl3',t:'Moby Dick',a:'Herman Melville',year:'1851'}]},
+  creativity:{name:'Art & Creativity',color:'#d97757',desc:'Right-brain fuel.',books:[{id:'cr0',t:'Creativity, Inc.',a:'Ed Catmull',year:'2014'},{id:'cr1',t:'Creative Project Management',a:'Dobson & Leemann',year:'2004'},{id:'cr2',t:'The War of Art',a:'Steven Pressfield',year:'2002'},{id:'ph2',t:'Art as Experience',a:'John Dewey',year:'1934'}]},
+  business:{name:'Business',color:'#6a9bcc',desc:'Read sharp. Think sharper.',books:[{id:'bu3',t:'The Almanac of Naval Ravikant',a:'Eric Jorgenson',year:'2020'},{id:'bu1',t:"HBR's 10 Must Reads on Managing Projects",a:'HBR',year:'2024'},{id:'bu2',t:'Thinking, Fast and Slow',a:'Daniel Kahneman',year:'2011'}]},
+  philosophy:{name:'Philosophy',color:'#a3b18a',desc:'The examined reading life.',books:[{id:'ph1',t:'The Daily Stoic',a:'Ryan Holiday',year:'2016',daily:true},{id:'ph3',t:'Originals',a:'Adam Grant',year:'2016'}]},
+  redux:{name:'Redux Reads',color:'#788c5d',desc:'Old favorites, fresh eyes.',books:[{id:'rx1',t:'Kavalier & Clay',a:'Michael Chabon',year:'2000'},{id:'rx2',t:'Middlesex',a:'Jeffrey Eugenides',year:'2002'},{id:'rx3',t:'The Brief Wondrous Life of Oscar Wao',a:'Junot Díaz',year:'2007'}]},
+  oneSitting:{name:'One Sitting',color:'#8c8a82',desc:'No bookmarks required.',books:[{id:'os1',t:'Letters to a Young Poet',a:'Rainer Maria Rilke',year:'1929'},{id:'os2',t:'The Great Gatsby',a:'F. Scott Fitzgerald',year:'1925'},{id:'os3',t:'This Is Water',a:'David Foster Wallace',year:'2009'}]}
+};
+const PZ=[{yr:'2000',t:'Interpreter of Maladies',a:'Jhumpa Lahiri'},{yr:'2001',t:'The Amazing Adventures of Kavalier & Clay',a:'Michael Chabon'},{yr:'2002',t:'Empire Falls',a:'Richard Russo'},{yr:'2003',t:'Middlesex',a:'Jeffrey Eugenides'},{yr:'2004',t:'The Known World',a:'Edward P. Jones'},{yr:'2005',t:'Gilead',a:'Marilynne Robinson'},{yr:'2006',t:'March',a:'Geraldine Brooks'},{yr:'2007',t:'The Road',a:'Cormac McCarthy'},{yr:'2008',t:'The Brief Wondrous Life of Oscar Wao',a:'Junot Díaz'},{yr:'2009',t:'Olive Kitteridge',a:'Elizabeth Strout'},{yr:'2010',t:'Tinkers',a:'Paul Harding'},{yr:'2011',t:'A Visit from the Goon Squad',a:'Jennifer Egan'},{yr:'2012',t:'No award',a:'—',na:true},{yr:'2013',t:"The Orphan Master's Son",a:'Adam Johnson'},{yr:'2014',t:'The Goldfinch',a:'Donna Tartt'},{yr:'2015',t:'All the Light We Cannot See',a:'Anthony Doerr'},{yr:'2016',t:'The Sympathizer',a:'Viet Thanh Nguyen'},{yr:'2017',t:'The Underground Railroad',a:'Colson Whitehead'},{yr:'2018',t:'Less',a:'Andrew Sean Greer'},{yr:'2019',t:'The Overstory',a:'Richard Powers'},{yr:'2020',t:'The Nickel Boys',a:'Colson Whitehead'},{yr:'2021',t:'The Night Watchman',a:'Louise Erdrich'},{yr:'2022',t:'The Netanyahus',a:'Joshua Cohen'},{yr:'2023a',t:'Demon Copperhead',a:'Barbara Kingsolver',dy:'2023'},{yr:'2023b',t:'Trust',a:'Hernan Diaz',dy:'2023'},{yr:'2024',t:'Night Watch',a:'Jayne Anne Phillips'},{yr:'2025',t:'James',a:'Percival Everett'},{yr:'2026',t:'Angel Down',a:'Daniel Kraus'},{yr:'2027',t:'TBA',a:'Announced May 2027',tba:true}];
+const BK=[{yr:'2000',t:'The Blind Assassin',a:'Margaret Atwood'},{yr:'2001',t:'True History of the Kelly Gang',a:'Peter Carey'},{yr:'2002',t:'Life of Pi',a:'Yann Martel'},{yr:'2003',t:'Vernon God Little',a:'DBC Pierre'},{yr:'2004',t:'The Line of Beauty',a:'Alan Hollinghurst'},{yr:'2005',t:'The Sea',a:'John Banville'},{yr:'2006',t:'The Inheritance of Loss',a:'Kiran Desai'},{yr:'2007',t:'The Gathering',a:'Anne Enright'},{yr:'2008',t:'The White Tiger',a:'Aravind Adiga'},{yr:'2009',t:'Wolf Hall',a:'Hilary Mantel'},{yr:'2010',t:'The Finkler Question',a:'Howard Jacobson'},{yr:'2011',t:'The Sense of an Ending',a:'Julian Barnes'},{yr:'2012',t:'Bring Up the Bodies',a:'Hilary Mantel'},{yr:'2013',t:'The Luminaries',a:'Eleanor Catton'},{yr:'2014',t:'The Narrow Road to the Deep North',a:'Richard Flanagan'},{yr:'2015',t:'A Brief History of Seven Killings',a:'Marlon James'},{yr:'2016',t:'The Sellout',a:'Paul Beatty'},{yr:'2017',t:'Lincoln in the Bardo',a:'George Saunders'},{yr:'2018',t:'Milkman',a:'Anna Burns'},{yr:'2019a',t:'Girl, Woman, Other',a:'Bernardine Evaristo',dy:'2019',joint:true},{yr:'2019b',t:'The Testaments',a:'Margaret Atwood',dy:'2019',joint:true},{yr:'2020',t:'Shuggie Bain',a:'Douglas Stuart'},{yr:'2021',t:'The Promise',a:'Damon Galgut'},{yr:'2022',t:'The Seven Moons of Maali Almeida',a:'Shehan Karunatilaka'},{yr:'2023',t:'Prophet Song',a:'Paul Lynch'},{yr:'2024',t:'Orbital',a:'Samantha Harvey'},{yr:'2025',t:'Flesh',a:'David Szalay'},{yr:'2026',t:'The End of Everything',a:'M. John Harrison'},{yr:'2027',t:'TBA',a:'Announced Nov 2027',tba:true}];
+const PZ20=[{yr:'1918',t:'His Family',a:'Ernest Poole'},{yr:'1919',t:'The Magnificent Ambersons',a:'Booth Tarkington'},{yr:'1920',t:'No award',a:'—',na:true},{yr:'1921',t:'The Age of Innocence',a:'Edith Wharton'},{yr:'1922',t:'Alice Adams',a:'Booth Tarkington'},{yr:'1923',t:'One of Ours',a:'Willa Cather'},{yr:'1924',t:'The Able McLaughlins',a:'Margaret Wilson'},{yr:'1925',t:'So Big',a:'Edna Ferber'},{yr:'1926',t:'Arrowsmith',a:'Sinclair Lewis'},{yr:'1927',t:'Early Autumn',a:'Louis Bromfield'},{yr:'1928',t:'The Bridge of San Luis Rey',a:'Thornton Wilder'},{yr:'1929',t:'Scarlet Sister Mary',a:'Julia Peterkin'},{yr:'1930',t:'Laughing Boy',a:'Oliver La Farge'},{yr:'1931',t:'Years of Grace',a:'Margaret Ayer Barnes'},{yr:'1932',t:'The Good Earth',a:'Pearl S. Buck'},{yr:'1933',t:'The Store',a:'T. S. Stribling'},{yr:'1934',t:'Lamb in His Bosom',a:'Caroline Miller'},{yr:'1935',t:'Now in November',a:'Josephine Johnson'},{yr:'1936',t:'Honey in the Horn',a:'Harold L. Davis'},{yr:'1937',t:'Gone with the Wind',a:'Margaret Mitchell'},{yr:'1938',t:'The Late George Apley',a:'John P. Marquand'},{yr:'1939',t:'The Yearling',a:'Marjorie Kinnan Rawlings'},{yr:'1940',t:'The Grapes of Wrath',a:'John Steinbeck'},{yr:'1941',t:'No award',a:'—',na:true},{yr:'1942',t:'In This Our Life',a:'Ellen Glasgow'},{yr:'1943',t:'Dragon\'s Teeth',a:'Upton Sinclair'},{yr:'1944',t:'Journey in the Dark',a:'Martin Flavin'},{yr:'1945',t:'A Bell for Adano',a:'John Hersey'},{yr:'1946',t:'No award',a:'—',na:true},{yr:'1947',t:'All the King\'s Men',a:'Robert Penn Warren'},{yr:'1948',t:'Tales of the South Pacific',a:'James A. Michener'},{yr:'1949',t:'Guard of Honor',a:'James Gould Cozzens'},{yr:'1950',t:'The Way West',a:'A. B. Guthrie Jr.'},{yr:'1951',t:'The Town',a:'Conrad Richter'},{yr:'1952',t:'The Caine Mutiny',a:'Herman Wouk'},{yr:'1953',t:'The Old Man and the Sea',a:'Ernest Hemingway'},{yr:'1954',t:'No award',a:'—',na:true},{yr:'1955',t:'A Fable',a:'William Faulkner'},{yr:'1956',t:'Andersonville',a:'MacKinlay Kantor'},{yr:'1957',t:'No award',a:'—',na:true},{yr:'1958',t:'A Death in the Family',a:'James Agee'},{yr:'1959',t:'The Travels of Jaimie McPheeters',a:'Robert Lewis Taylor'},{yr:'1960',t:'Advise and Consent',a:'Allen Drury'},{yr:'1961',t:'To Kill a Mockingbird',a:'Harper Lee'},{yr:'1962',t:'The Edge of Sadness',a:'Edwin O\'Connor'},{yr:'1963',t:'The Reivers',a:'William Faulkner'},{yr:'1964',t:'No award',a:'—',na:true},{yr:'1965',t:'The Keepers of the House',a:'Shirley Ann Grau'},{yr:'1966',t:'Collected Stories',a:'Katherine Anne Porter'},{yr:'1967',t:'The Fixer',a:'Bernard Malamud'},{yr:'1968',t:'The Confessions of Nat Turner',a:'William Styron'},{yr:'1969',t:'House Made of Dawn',a:'N. Scott Momaday'},{yr:'1970',t:'Collected Stories',a:'Jean Stafford'},{yr:'1971',t:'No award',a:'—',na:true},{yr:'1972',t:'Angle of Repose',a:'Wallace Stegner'},{yr:'1973',t:'The Optimist\'s Daughter',a:'Eudora Welty'},{yr:'1974',t:'No award',a:'—',na:true},{yr:'1975',t:'The Killer Angels',a:'Michael Shaara'},{yr:'1976',t:'Humboldt\'s Gift',a:'Saul Bellow'},{yr:'1977',t:'No award',a:'—',na:true},{yr:'1978',t:'Elbow Room',a:'James Alan McPherson'},{yr:'1979',t:'The Stories of John Cheever',a:'John Cheever'},{yr:'1980',t:'The Executioner\'s Song',a:'Norman Mailer'},{yr:'1981',t:'A Confederacy of Dunces',a:'John Kennedy Toole'},{yr:'1982',t:'Rabbit Is Rich',a:'John Updike'},{yr:'1983',t:'The Color Purple',a:'Alice Walker'},{yr:'1984',t:'Ironweed',a:'William Kennedy'},{yr:'1985',t:'Foreign Affairs',a:'Alison Lurie'},{yr:'1986',t:'Lonesome Dove',a:'Larry McMurtry'},{yr:'1987',t:'A Summons to Memphis',a:'Peter Taylor'},{yr:'1988',t:'Beloved',a:'Toni Morrison'},{yr:'1989',t:'Breathing Lessons',a:'Anne Tyler'},{yr:'1990',t:'The Mambo Kings Play Songs of Love',a:'Oscar Hijuelos'},{yr:'1991',t:'Rabbit at Rest',a:'John Updike'},{yr:'1992',t:'A Thousand Acres',a:'Jane Smiley'},{yr:'1993',t:'A Good Scent from a Strange Mountain',a:'Robert Olen Butler'},{yr:'1994',t:'The Shipping News',a:'E. Annie Proulx'},{yr:'1995',t:'The Stone Diaries',a:'Carol Shields'},{yr:'1996',t:'Independence Day',a:'Richard Ford'},{yr:'1997',t:'Martin Dressler',a:'Steven Millhauser'},{yr:'1998',t:'American Pastoral',a:'Philip Roth'},{yr:'1999',t:'The Hours',a:'Michael Cunningham'}];
+const BK20=[{yr:'1969',t:'Something to Answer For',a:'P. H. Newby'},{yr:'1970',t:'The Elected Member',a:'Bernice Rubens'},{yr:'1971',t:'In a Free State',a:'V. S. Naipaul'},{yr:'1972',t:'G.',a:'John Berger'},{yr:'1973',t:'The Siege of Krishnapur',a:'J. G. Farrell'},{yr:'1974a',t:'The Conservationist',a:'Nadine Gordimer',dy:'1974',joint:true},{yr:'1974b',t:'Holiday',a:'Stanley Middleton',dy:'1974',joint:true},{yr:'1975',t:'Heat and Dust',a:'Ruth Prawer Jhabvala'},{yr:'1976',t:'Saville',a:'David Storey'},{yr:'1977',t:'Staying On',a:'Paul Scott'},{yr:'1978',t:'The Sea, the Sea',a:'Iris Murdoch'},{yr:'1979',t:'Offshore',a:'Penelope Fitzgerald'},{yr:'1980',t:'Rites of Passage',a:'William Golding'},{yr:'1981',t:'Midnight\'s Children',a:'Salman Rushdie'},{yr:'1982',t:'Schindler\'s Ark',a:'Thomas Keneally'},{yr:'1983',t:'Life & Times of Michael K',a:'J. M. Coetzee'},{yr:'1984',t:'Hotel du Lac',a:'Anita Brookner'},{yr:'1985',t:'The Bone People',a:'Keri Hulme'},{yr:'1986',t:'The Old Devils',a:'Kingsley Amis'},{yr:'1987',t:'Moon Tiger',a:'Penelope Lively'},{yr:'1988',t:'Oscar and Lucinda',a:'Peter Carey'},{yr:'1989',t:'The Remains of the Day',a:'Kazuo Ishiguro'},{yr:'1990',t:'Possession',a:'A. S. Byatt'},{yr:'1991',t:'The Famished Road',a:'Ben Okri'},{yr:'1992a',t:'The English Patient',a:'Michael Ondaatje',dy:'1992',joint:true},{yr:'1992b',t:'Sacred Hunger',a:'Barry Unsworth',dy:'1992',joint:true},{yr:'1993',t:'Paddy Clarke Ha Ha Ha',a:'Roddy Doyle'},{yr:'1994',t:'How Late It Was, How Late',a:'James Kelman'},{yr:'1995',t:'The Ghost Road',a:'Pat Barker'},{yr:'1996',t:'Last Orders',a:'Graham Swift'},{yr:'1997',t:'The God of Small Things',a:'Arundhati Roy'},{yr:'1998',t:'Amsterdam',a:'Ian McEwan'},{yr:'1999',t:'Disgrace',a:'J. M. Coetzee'}];
+const PZ_ALL=[...PZ20,...PZ],BK_ALL=[...BK20,...BK];
+const KNOWN={"angel down":{a:"Daniel Kraus",y:"2025"},"the end of everything":{a:"M. John Harrison",y:"2026"},"moby dick":{a:"Herman Melville",y:"1851"},"the great gatsby":{a:"F. Scott Fitzgerald",y:"1925"},"ulysses":{a:"James Joyce",y:"1922"},"crime & punishment":{a:"Fyodor Dostoevsky",y:"1866"},"crime and punishment":{a:"Fyodor Dostoevsky",y:"1866"},"letters to a young poet":{a:"Rainer Maria Rilke",y:"1929"},"this is water":{a:"David Foster Wallace",y:"2009"},"the corrections":{a:"Jonathan Franzen",y:"2001"},"me talk pretty one day":{a:"David Sedaris",y:"2000"},"the road":{a:"Cormac McCarthy",y:"2006"},"a little life":{a:"Hanya Yanagihara",y:"2015"},"normal people":{a:"Sally Rooney",y:"2018"},"the goldfinch":{a:"Donna Tartt",y:"2013"},"creativity, inc.":{a:"Ed Catmull",y:"2014"},"creativity inc":{a:"Ed Catmull",y:"2014"},"the war of art":{a:"Steven Pressfield",y:"2002"},"atomic habits":{a:"James Clear",y:"2018"},"thinking, fast and slow":{a:"Daniel Kahneman",y:"2011"},"the daily stoic":{a:"Ryan Holiday",y:"2016"},"originals":{a:"Adam Grant",y:"2016"},"art as experience":{a:"John Dewey",y:"1934"},"private citizens":{a:"Tony Tulathimutte",y:"2016"},"martyr!":{a:"Kaveh Akbar",y:"2024"},"transcription":{a:"Ben Lerner",y:"2026"},"moneyball":{a:"Michael Lewis",y:"2003"},"interpreter of maladies":{a:"Jhumpa Lahiri",y:"1999"},"gilead":{a:"Marilynne Robinson",y:"2004"},"march":{a:"Geraldine Brooks",y:"2005"},"empire falls":{a:"Richard Russo",y:"2001"},"middlesex":{a:"Jeffrey Eugenides",y:"2002"},"the known world":{a:"Edward P. Jones",y:"2003"},"olive kitteridge":{a:"Elizabeth Strout",y:"2008"},"tinkers":{a:"Paul Harding",y:"2009"},"a visit from the goon squad":{a:"Jennifer Egan",y:"2010"},"the orphan master's son":{a:"Adam Johnson",y:"2012"},"all the light we cannot see":{a:"Anthony Doerr",y:"2014"},"the sympathizer":{a:"Viet Thanh Nguyen",y:"2015"},"the underground railroad":{a:"Colson Whitehead",y:"2016"},"less":{a:"Andrew Sean Greer",y:"2017"},"the overstory":{a:"Richard Powers",y:"2018"},"the nickel boys":{a:"Colson Whitehead",y:"2019"},"the night watchman":{a:"Louise Erdrich",y:"2020"},"the netanyahus":{a:"Joshua Cohen",y:"2021"},"demon copperhead":{a:"Barbara Kingsolver",y:"2022"},"trust":{a:"Hernan Diaz",y:"2022"},"night watch":{a:"Jayne Anne Phillips",y:"2023"},"james":{a:"Percival Everett",y:"2024"},"wolf hall":{a:"Hilary Mantel",y:"2009"},"bring up the bodies":{a:"Hilary Mantel",y:"2012"},"the luminaries":{a:"Eleanor Catton",y:"2013"},"a brief history of seven killings":{a:"Marlon James",y:"2015"},"the sellout":{a:"Paul Beatty",y:"2015"},"lincoln in the bardo":{a:"George Saunders",y:"2017"},"milkman":{a:"Anna Burns",y:"2018"},"shuggie bain":{a:"Douglas Stuart",y:"2020"},"prophet song":{a:"Paul Lynch",y:"2023"},"orbital":{a:"Samantha Harvey",y:"2023"},"flesh":{a:"David Szalay",y:"2024"},"the shadow of the wind":{a:"Carlos Ruiz Zafón",y:"2001"},"one hundred years of solitude":{a:"Gabriel García Márquez",y:"1967"},"beloved":{a:"Toni Morrison",y:"1987"},"the kite runner":{a:"Khaled Hosseini",y:"2003"},"jane eyre":{a:"Charlotte Brontë",y:"1847"},"pride and prejudice":{a:"Jane Austen",y:"1813"},"don quixote":{a:"Miguel de Cervantes",y:"1605"},"brave new world":{a:"Aldous Huxley",y:"1932"},"to kill a mockingbird":{a:"Harper Lee",y:"1960"},"catch-22":{a:"Joseph Heller",y:"1961"},"slaughterhouse-five":{a:"Kurt Vonnegut",y:"1969"},"lolita":{a:"Vladimir Nabokov",y:"1955"},"white teeth":{a:"Zadie Smith",y:"2000"},"the brief wondrous life of oscar wao":{a:"Junot Díaz",y:"2007"},"the amazing adventures of kavalier & clay":{a:"Michael Chabon",y:"2000"}};
+const MINOR=new Set(['a','an','the','and','but','or','for','nor','on','at','to','by','in','of','up','as','is','it','via','from','with','into','than','over','per']);
+function capWord(w){if(!w)return w;if(w.includes('-'))return w.split('-').map(capWord).join('-');return w.charAt(0).toUpperCase()+w.slice(1);}
+function titleCase(str){const words=str.split(/\s+/);return words.map((word,i)=>{if(!word)return word;const lower=word.toLowerCase();if(i===0||i===words.length-1)return capWord(lower);return MINOR.has(lower)?lower:capWord(lower);}).join(' ');}
+function localLookup(input){const k=input.toLowerCase().trim().replace(/['’]/g,"'");if(KNOWN[k])return{title:titleCase(k),author:KNOWN[k].a,year:KNOWN[k].y,src:'local'};const pk=Object.keys(KNOWN).find(ky=>k.length>3&&(ky.includes(k)||k.includes(ky)));if(pk)return{title:titleCase(pk),author:KNOWN[pk].a,year:KNOWN[pk].y,src:'local'};return null;}
+async function openLibraryLookup(input){const q=encodeURIComponent(input.trim());const res=await fetch(`https://openlibrary.org/search.json?title=${q}&limit=1&fields=title,author_name,first_publish_year`,{headers:{Accept:'application/json'}});if(!res.ok)throw new Error('OL');const data=await res.json();const doc=data.docs?.[0];if(!doc||!doc.author_name?.[0])throw new Error('not found');return{title:doc.title||input,author:doc.author_name[0],year:doc.first_publish_year?String(doc.first_publish_year):'',src:'Open Library'};}
+async function doLookup(input){const local=localLookup(input);if(local)return local;return await openLibraryLookup(input);}
+
+let ST={reads:{},rnk:[],custom:{},order:{},cardOrder:[],topTen:[],topTens:{},edits:{},notes:{},dates:{},hidden:{},goals:{},base:{}};
+let EDIT_ID=null,SEARCH='',ADD_ST={},CX_SORT={col:'date',dir:-1},CX_YEAR=CUR_YEAR,GOAL_EDIT=null,GOAL_ERR=false;
+let UNDO_FN=null,UNDO_T=null;
+let dragBookSrc=null,dragCardSrc=null,dragRkSrc=null,dragTTSrc=null;
+
+function isDone(id){return ST.reads[id]===true;}
+function isReading(id){return ST.reads[id]==='reading';}
+function stateClass(id){return isReading(id)?'rg':'';}
+function chkIcon(id){if(isReading(id))return{cls:'rg',ico:'',tip:'Currently reading — click to mark complete'};return{cls:'none',ico:'',tip:'Not started — click to mark as reading'};}
+function formatDate(iso){if(!iso)return'';try{const[y,m,d]=iso.split('-');const mn=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return`${mn[+m-1]} ${+d}, ${y}`;}catch(e){return iso;}}
+function todayISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function clearDate(id){if(SEED_DATES[id])ST.dates[id]='';else delete ST.dates[id];}
+function dropFromTT(id){Object.keys(ST.topTens).forEach(y=>{ST.topTens[y]=(ST.topTens[y]||[]).filter(i=>i!==id);});}
+
+function migrate(){
+  if(!ST.topTens||typeof ST.topTens!=='object')ST.topTens={};
+  if(!ST.hidden||typeof ST.hidden!=='object')ST.hidden={};
+  if(!ST.goals||typeof ST.goals!=='object')ST.goals={};
+  if(!ST.base||typeof ST.base!=='object')ST.base={};
+  if(Array.isArray(ST.topTen)&&ST.topTen.length){
+    const cur=ST.topTens['2026']||[];
+    ST.topTens['2026']=[...cur,...ST.topTen.filter(i=>!cur.includes(i))];
+    ST.topTen=[];
+  }
+  Object.entries(BK_MAP).forEach(([o,n])=>{
+    if(ST.reads[o]!==undefined){if(ST.reads[n]===undefined)ST.reads[n]=ST.reads[o];delete ST.reads[o];}
+    ['dates','notes','edits'].forEach(k=>{if(ST[k][o]!==undefined){if(ST[k][n]===undefined)ST[k][n]=ST[k][o];delete ST[k][o];}});
+    ST.rnk=ST.rnk.filter(r=>r.id!==o);
+    Object.keys(ST.topTens).forEach(y=>{ST.topTens[y]=ST.topTens[y].map(i=>i===o?n:i);});
+  });
+}
+function normT(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function seedCustom(){
+  const have=new Set();
+  ALL_PIDS.forEach(pid=>{[...(PROJ[pid].books||[]),...(ST.custom[pid]||[])].forEach(b=>have.add(normT((ST.edits[b.id]||{}).t||b.t)));});
+  const ids=new Set();Object.values(ST.custom).forEach(a=>(a||[]).forEach(b=>ids.add(b.id)));
+  SEED_CUSTOM.forEach(c=>{
+    if(ST.hidden[c.id])return;
+    if(!ids.has(c.id)){if(have.has(normT(c.t)))return;if(!ST.custom[c.pid])ST.custom[c.pid]=[];ST.custom[c.pid].push({id:c.id,t:c.t,a:c.a,year:c.y});have.add(normT(c.t));}
+    if(ST.reads[c.id]===undefined)ST.reads[c.id]=true;
+    if(ST.dates[c.id]===undefined)ST.dates[c.id]=c.d;
+  });
+  SEED_TODO.forEach(c=>{
+    if(ST.hidden[c.id])return;
+    if(!ids.has(c.id)){if(have.has(normT(c.t)))return;if(!ST.custom[c.pid])ST.custom[c.pid]=[];ST.custom[c.pid].push({id:c.id,t:c.t,a:c.a,year:c.y});have.add(normT(c.t));}
+    if(c.s&&ST.reads[c.id]===undefined)ST.reads[c.id]=c.s;
+  });
+  Object.entries(SEED_EXTRA_DATES).forEach(([id,d])=>{if(ST.reads[id]===undefined)ST.reads[id]=true;if(ST.dates[id]===undefined)ST.dates[id]=d;});
+  Object.entries(SEED_TT).forEach(([y,list])=>{if(!Array.isArray(ST.topTens[y])||!ST.topTens[y].length)ST.topTens[y]=list.filter(id=>ST.reads[id]===true);});
+}
+function applySeeds(){
+  ST.reads={...SEED_PZ_READS,...SEED_PROJ_READS,...ST.reads};
+  ST.dates={...SEED_DATES,...ST.dates};
+  seedCustom();
+  Object.entries(SEED_READING).forEach(([id,v])=>{if(ST.reads[id]===undefined)ST.reads[id]=v;});
+  SEED_HIDE.forEach(id=>{if(ST.hidden[id]===undefined&&ST.reads[id]!==true)ST.hidden[id]=true;});
+  Object.entries(SEED_ORDER).forEach(([pid,l])=>{if(!ST.order[pid])ST.order[pid]=l;});
+  SEED_BK_RNK.forEach(id=>{if(isDone(id)&&!ST.rnk.find(r=>r.id===id)){const b=BK_ALL.find(x=>'bk_'+x.yr===id);if(b)ST.rnk.push({id,t:b.t,a:b.a,proj:'Booker'});}});
+  const ex=new Set(ST.rnk.map(r=>r.id));
+  SEED_PZ_RNK.forEach(b=>{if(!ex.has(b.id)&&isDone(b.id))ST.rnk.push({...b});});
+}
+function getCardOrd(){const saved=(ST.cardOrder||[]).filter(p=>ORD.includes(p));const merged=[...saved];ORD.forEach(p=>{if(!merged.includes(p))merged.push(p);});return merged;}
+async function load(){
+  try{const r=await window.storage.get(SK);if(r&&r.value){const s=JSON.parse(r.value);KEYS.forEach(k=>{if(s[k]!==undefined&&s[k]!==null)ST[k]=s[k];});}}catch(e){}
+  migrate();applySeeds();
+  const m=bmap();Object.entries(ST.reads).forEach(([id,v])=>{if(v===true&&m[id]&&!ST.rnk.find(r=>r.id===id))ST.rnk.push({id,t:m[id].t,a:m[id].a,proj:m[id].proj});});
+  const hy=document.getElementById('hdr-y');if(hy)hy.textContent=CUR_YEAR;
+  render();
+}
+async function sv(){try{await window.storage.set(SK,JSON.stringify(ST));}catch(e){}}
+
+function snapUndo(msg){const snap=JSON.stringify(ST);showUndo(msg,()=>{ST=JSON.parse(snap);sv();render();});}
+function toggle(id){
+  const cur=ST.reads[id];const title=(bmap()[id]||{}).t||'Book';const snap=JSON.stringify(ST);let msg;
+  if(!cur){ST.reads[id]='reading';ST.rnk=ST.rnk.filter(r=>r.id!==id);dropFromTT(id);msg='Started “'+title+'”';}
+  else if(cur==='reading'){ST.reads[id]=true;if(!ST.dates[id])ST.dates[id]=todayISO();const m=bmap();if(m[id]&&!ST.rnk.find(r=>r.id===id))ST.rnk.push({id,t:m[id].t,a:m[id].a,proj:m[id].proj});msg='Completed “'+title+'”';}
+  else{ST.reads[id]=false;ST.rnk=ST.rnk.filter(r=>r.id!==id);dropFromTT(id);msg='Reset “'+title+'”';}
+  sv();render();showUndo(msg,()=>{ST=JSON.parse(snap);sv();render();});
+}
+function stopReading(id){
+  if(!isReading(id))return;const title=(bmap()[id]||{}).t||'Book';const snap=JSON.stringify(ST);
+  ST.reads[id]=false;sv();render();showUndo('Stopped reading “'+title+'”',()=>{ST=JSON.parse(snap);sv();render();});
+}
+function unComplete(id){const title=(bmap()[id]||{}).t||'Book';const snap=JSON.stringify(ST);ST.reads[id]=false;ST.rnk=ST.rnk.filter(r=>r.id!==id);dropFromTT(id);sv();render();showUndo('Marked “'+title+'” not complete',()=>{ST=JSON.parse(snap);sv();render();});}
+function deleteBook(pid,id){
+  const snap=JSON.stringify(ST);
+  const title=(bmap()[id]||{}).t||'Book';
+  const isCust=(ST.custom[pid]||[]).some(b=>b.id===id);
+  if(isCust){ST.custom[pid]=ST.custom[pid].filter(b=>b.id!==id);delete ST.dates[id];delete ST.edits[id];ST.hidden[id]=true;}
+  else ST.hidden[id]=true;
+  ST.reads[id]=false;ST.rnk=ST.rnk.filter(r=>r.id!==id);dropFromTT(id);delete ST.notes[id];
+  if(ST.order[pid])ST.order[pid]=ST.order[pid].filter(i=>i!==id);
+  EDIT_ID=null;sv();render();
+  showUndo('Deleted “'+title+'”',()=>{ST=JSON.parse(snap);sv();render();});
+}
+function showUndo(msg,fn){
+  UNDO_FN=fn;const el=document.getElementById('undo');
+  el.innerHTML='<span>'+esc(msg)+'</span><button onclick="doUndo()">Undo</button><button class="u-x" onclick="hideUndo()" aria-label="Dismiss">×</button>';
+  el.classList.add('show');clearTimeout(UNDO_T);UNDO_T=setTimeout(hideUndo,10000);
+}
+function hideUndo(){UNDO_FN=null;document.getElementById('undo').classList.remove('show');}
+function doUndo(){if(UNDO_FN){const f=UNDO_FN;UNDO_FN=null;f();}hideUndo();}
+
+function setSearch(val){SEARCH=val.trim().toLowerCase();const x=document.getElementById('srch-x');if(x)x.className='srch-x'+(SEARCH?' on':'');rPr();}
+function clearSearch(){SEARCH='';const inp=document.getElementById('srch-inp');if(inp)inp.value='';const x=document.getElementById('srch-x');if(x)x.className='srch-x';rPr();}
+function setCxSortSel(v){CX_SORT.col=v;CX_SORT.dir=v==='date'?-1:1;rCx();}
+function moveBook(pid,id,dir){
+  const ord=getOrd(pid);const i=ord.indexOf(id);if(i<0)return;
+  let j=i+dir;while(j>=0&&j<ord.length&&isDone(ord[j]))j+=dir;
+  if(j<0||j>=ord.length)return;
+  const all=[...(PROJ[pid].books||[]),...(ST.custom[pid]||[])];
+  const di=all.find(b=>b.id===id),dj=all.find(b=>b.id===ord[j]);
+  if((di&&di.daily)||(dj&&dj.daily))return;
+  [ord[i],ord[j]]=[ord[j],ord[i]];ST.order[pid]=ord;sv();render();
+}
+function moveTT(id,dir){const tt=ttGet();const i=tt.indexOf(id),j=i+dir;if(i<0||j<0||j>=tt.length)return;[tt[i],tt[j]]=[tt[j],tt[i]];sv();rCx();}
+function moveRk(id,dir){
+  const src=ST.rnk.find(r=>r.id===id);if(!src)return;
+  const pre=src.proj==='Pulitzer'?'pz_':'bk_';
+  const list=src.proj==='Pulitzer'?(ERA.pz==='20'?PZ20:PZ):(ERA.bk==='20'?BK20:BK);
+  const ok=r=>r.proj===src.proj&&list.some(b=>(pre+b.yr)===r.id);
+  const i=ST.rnk.indexOf(src);let j=i+dir;
+  while(j>=0&&j<ST.rnk.length&&!ok(ST.rnk[j]))j+=dir;
+  if(j<0||j>=ST.rnk.length)return;
+  [ST.rnk[i],ST.rnk[j]]=[ST.rnk[j],ST.rnk[i]];sv();render();
+}
+function a11y(el){
+  if(!el)return;
+  el.querySelectorAll('[onclick]').forEach(n=>{if(['BUTTON','INPUT','SELECT','TEXTAREA'].includes(n.tagName))return;if(!n.getAttribute('role')){n.setAttribute('role','button');n.tabIndex=0;}});
+  el.querySelectorAll('[title]').forEach(n=>{if(!n.getAttribute('aria-label')&&n.textContent.trim().length<=2)n.setAttribute('aria-label',n.getAttribute('title'));});
+}
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.getAttribute&&t.getAttribute('role')==='button'&&t.tagName!=='BUTTON'){e.preventDefault();t.click();}});
+function setCxSort(col){if(CX_SORT.col===col)CX_SORT.dir*=-1;else{CX_SORT.col=col;CX_SORT.dir=col==='date'?-1:1;}rCx();}
+function setYear(y){CX_YEAR=y;GOAL_EDIT=null;GOAL_ERR=false;EDIT_ID=null;rCx();}
+function goTab(name){const b=document.querySelector('.tab[data-v="'+name+'"]');if(b)showV(name,b);}
+function goYear(y){CX_YEAR=y;GOAL_EDIT=null;rCx();goTab('completed');}
+
+function baseFor(y){return ST.base[y]!==undefined?ST.base[y]:(SEED_BASE[y]||0);}
+function goalFor(y){return ST.goals[y]!==undefined?ST.goals[y]:(SEED_GOALS[y]||0);}
+function goalYear(){
+  const ys=[...Object.keys(SEED_GOALS),...Object.keys(ST.goals)].map(Number).filter(y=>y>=CUR_YEAR&&goalFor(y)>0).sort((a,b)=>a-b);
+  return ys.length?ys[0]:CUR_YEAR;
+}
+function editGoal(y){GOAL_EDIT=y;GOAL_ERR=false;rCx();setTimeout(()=>{const i=document.getElementById('goal-in');if(i){i.focus();i.select();}},30);}
+function cancelGoal(){GOAL_EDIT=null;GOAL_ERR=false;rCx();}
+function saveGoal(y){
+  const v=parseInt((document.getElementById('goal-in')||{}).value,10);
+  if(isNaN(v)||v<0||v>999){GOAL_ERR=true;rCx();return;}
+  const bv=parseInt((document.getElementById('base-in')||{}).value,10);if(!isNaN(bv)&&bv>=0&&bv<=999)ST.base[y]=bv;ST.goals[y]=v;GOAL_EDIT=null;GOAL_ERR=false;sv();render();
+}
+function paceInfo(y,count,g){
+  const start=new Date(y,0,1),end=new Date(y+1,0,1);
+  const diy=Math.round((end-start)/864e5);
+  const today=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
+  if(today<start)return{mark:null,text:'Starts Jan 1 · about one book every '+(diy/g).toFixed(1)+' days'};
+  if(today>=end)return{mark:null,text:count>=g?(count>g?'Goal met · '+(count-g)+' over':'Goal met'):(g-count)+' short of the goal'};
+  const dayN=Math.round((today-start)/864e5)+1;
+  const exp=g*dayN/diy,diff=count-Math.round(exp),left=g-count,daysLeft=diy-dayN;
+  let t=diff>=1?diff+' ahead of pace':diff<=-1?(-diff)+' behind pace':'On pace';
+  t=left>0?t+' · '+left+' to go'+(daysLeft>0?', one every '+(daysLeft/left).toFixed(1)+' days':''):'Goal reached';
+  return{mark:Math.min(100,Math.round(exp/g*100)),text:t};
+}
+
+function ttKey(){return String(CX_YEAR);}
+function ttGet(){const k=ttKey();if(!Array.isArray(ST.topTens[k]))ST.topTens[k]=[];return ST.topTens[k];}
+function addTT(){const sel=document.getElementById('tt-sel');const id=sel&&sel.value;const tt=ttGet();if(!id||tt.includes(id)||tt.length>=10)return;tt.push(id);sv();rCx();}
+function removeTT(id){ST.topTens[ttKey()]=ttGet().filter(i=>i!==id);sv();rCx();}
+function dTTStart(e,id){dragTTSrc=id;e.dataTransfer.effectAllowed='move';setTimeout(()=>e.currentTarget.classList.add('dragging'),0);}
+function dTTOver(e,id){if(!dragTTSrc||dragTTSrc===id)return;e.preventDefault();}
+function dTTDrop(e,id){e.preventDefault();const tt=ttGet();if(!dragTTSrc||dragTTSrc===id){dragTTSrc=null;return;}const fi=tt.indexOf(dragTTSrc),ti=tt.indexOf(id);if(fi===-1||ti===-1){dragTTSrc=null;return;}tt.splice(fi,1);tt.splice(ti,0,dragTTSrc);dragTTSrc=null;sv();rCx();}
+function dTTEnd(){dragTTSrc=null;document.querySelectorAll('.tt-row.dragging').forEach(el=>el.classList.remove('dragging'));}
+
+function openAdd(pid){ADD_ST[pid]={status:'open'};rPr();setTimeout(()=>{const i=document.getElementById('add-t-'+pid);if(i)i.focus();},50);}
+function closeAdd(pid){delete ADD_ST[pid];rPr();}
+async function lookupAdd(pid){const inp=document.getElementById('add-t-'+pid);const title=(inp&&inp.value||'').trim();if(!title)return;ADD_ST[pid]={status:'loading'};rPr();try{const p=await doLookup(title);ADD_ST[pid]={status:'found',t:p.title||title,a:p.author||'',year:String(p.year||''),src:p.src||''};}catch(e){ADD_ST[pid]={status:'manual',t:title,a:'',year:''};}rPr();}
+function confirmAdd(pid){const as=ADD_ST[pid]||{};const g=id=>{const e=document.getElementById(id);return e?e.value:'';};const t=(g('add-t-'+pid)||as.t||'').trim();const a=g('add-a-'+pid).trim();const y=g('add-y-'+pid).trim();if(!t)return;const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);if(!ST.custom[pid])ST.custom[pid]=[];ST.custom[pid].push({id,t,a,year:y});delete ADD_ST[pid];sv();render();}
+function openEdit(id){EDIT_ID=EDIT_ID===id?null:id;render();}
+function cancelEdit(){EDIT_ID=null;render();}
+async function lookupEdit(id){const titleEl=document.getElementById('ef-t-'+id);const title=(titleEl&&titleEl.value||'').trim();if(!title)return;const btn=document.getElementById('ef-lu-'+id);const fb=document.getElementById('ef-fb-'+id);if(titleEl)titleEl.disabled=true;if(btn){btn.textContent='Looking up…';btn.disabled=true;}try{const p=await doLookup(title);const ae=document.getElementById('ef-a-'+id);const ye=document.getElementById('ef-y-'+id);const te=document.getElementById('ef-t-'+id);if(te&&p.title)te.value=p.title;if(ae)ae.value=p.author||'';if(ye)ye.value=String(p.year||'');if(fb){fb.className='ef-found';fb.textContent=`Found: ${p.title||'?'} · ${p.author||'?'}${p.src?` · via ${p.src}`:''}`;}}catch(e){if(fb){fb.style.cssText='font-size:11px;color:var(--tx2);font-style:italic;padding:2px 0 4px';fb.textContent='Fill in details below.';}}if(titleEl)titleEl.disabled=false;if(btn){btn.textContent='Re-lookup';btn.disabled=false;}}
+function saveEdit(id){
+  const g=k=>{const e=document.getElementById(k+id);return e?e.value.trim():'';};
+  const t=g('ef-t-');if(!t)return;
+  const a=g('ef-a-'),y=g('ef-y-'),n=g('ef-n-'),d=g('ef-d-');
+  ST.edits[id]={t,a,year:y};
+  if(n)ST.notes[id]=n;else delete ST.notes[id];
+  if(d)ST.dates[id]=d;else clearDate(id);
+  const rnk=ST.rnk.find(r=>r.id===id);if(rnk){rnk.t=t;rnk.a=a;}
+  EDIT_ID=null;sv();render();
+}
+
+function dCardStart(e,pid){dragCardSrc=pid;e.dataTransfer.effectAllowed='move';e.stopPropagation();setTimeout(()=>{const c=document.querySelector(`.card[data-pid="${pid}"]`);if(c)c.classList.add('dragging');},0);}
+function dCardOver(e,pid){if(!dragCardSrc||dragCardSrc===pid)return;e.preventDefault();}
+function dCardDrop(e,pid){e.preventDefault();if(!dragCardSrc||dragCardSrc===pid){dragCardSrc=null;return;}const ord=getCardOrd();const fi=ord.indexOf(dragCardSrc),ti=ord.indexOf(pid);if(fi===-1||ti===-1){dragCardSrc=null;return;}ord.splice(fi,1);ord.splice(ti,0,dragCardSrc);ST.cardOrder=ord;dragCardSrc=null;sv();rPr();}
+function dCardEnd(){dragCardSrc=null;document.querySelectorAll('.card.dragging').forEach(el=>el.classList.remove('dragging'));}
+function dStart(e,pid,id){dragBookSrc={pid,id};e.dataTransfer.effectAllowed='move';e.stopPropagation();setTimeout(()=>e.currentTarget.classList.add('dragging'),0);}
+function dOver(e,pid,id){if(!dragBookSrc||dragBookSrc.pid!==pid||dragBookSrc.id===id)return;e.preventDefault();e.stopPropagation();}
+function dDrop(e,pid,id){e.preventDefault();e.stopPropagation();if(!dragBookSrc||dragBookSrc.pid!==pid||dragBookSrc.id===id){dragBookSrc=null;return;}const allBooks=[...(PROJ[pid].books||[]),...(ST.custom[pid]||[])].filter(b=>b.t);if(allBooks.find(b=>b.id===id)?.daily){dragBookSrc=null;return;}const ord=getOrd(pid);const fi=ord.indexOf(dragBookSrc.id),ti=ord.indexOf(id);if(fi===-1||ti===-1){dragBookSrc=null;return;}ord.splice(fi,1);ord.splice(ti,0,dragBookSrc.id);ST.order[pid]=ord;dragBookSrc=null;sv();rPr();}
+function dEnd(){dragBookSrc=null;document.querySelectorAll('.bitem.dragging').forEach(el=>el.classList.remove('dragging'));}
+function dRkStart(e,id){dragRkSrc=id;e.dataTransfer.effectAllowed='move';setTimeout(()=>e.currentTarget.classList.add('dragging'),0);}
+function dRkOver(e,id,proj){if(!dragRkSrc||dragRkSrc===id)return;const src=ST.rnk.find(r=>r.id===dragRkSrc);if(!src||src.proj!==proj)return;e.preventDefault();}
+function dRkDrop(e,id,proj){e.preventDefault();if(!dragRkSrc||dragRkSrc===id){dragRkSrc=null;return;}const src=ST.rnk.find(r=>r.id===dragRkSrc);if(!src||src.proj!==proj){dragRkSrc=null;return;}const fi=ST.rnk.indexOf(src),ti=ST.rnk.findIndex(r=>r.id===id);if(fi===-1||ti===-1){dragRkSrc=null;return;}ST.rnk.splice(fi,1);ST.rnk.splice(ti,0,src);dragRkSrc=null;sv();render();}
+function dRkEnd(){dragRkSrc=null;document.querySelectorAll('.pzrk-row.dragging').forEach(el=>el.classList.remove('dragging'));}
+function showV(name,btn){document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.tab').forEach(e=>{e.classList.remove('on');e.setAttribute('aria-selected','false');});document.getElementById('v-'+name).classList.add('on');if(btn){btn.classList.add('on');btn.setAttribute('aria-selected','true');}}
+function render(){rPr();rCx();rBk();rPz();}
+
+function bmap(){
+  const m={};
+  ALL_PIDS.forEach(pid=>{const p=PROJ[pid];[...(p.books||[]),...(ST.custom[pid]||[])].filter(b=>b.t&&!ST.hidden[b.id]).forEach(b=>{const e=ST.edits[b.id]||{};m[b.id]={t:e.t||b.t,a:e.a||b.a,year:e.year||b.year,proj:p.name,color:p.color};});});
+  PZ_ALL.forEach(b=>{if(!b.na&&!b.tba){const id='pz_'+b.yr;const e=ST.edits[id]||{};m[id]={t:e.t||b.t,a:e.a||b.a,year:b.dy||b.yr,proj:'Pulitzer',color:'#d97757'};}});
+  BK_ALL.forEach(b=>{if(!b.tba){const id='bk_'+b.yr;const e=ST.edits[id]||{};m[id]={t:e.t||b.t,a:e.a||b.a,year:b.dy||b.yr,proj:'Booker',color:'#788c5d'};}});
+  return m;
+}
+function getBook(b){const e=ST.edits[b.id]||{};return{...b,t:e.t||b.t,a:e.a||b.a,year:e.year||b.year};}
+function getOrd(pid){const all=[...(PROJ[pid].books||[]),...(ST.custom[pid]||[])].filter(b=>b.t&&!ST.hidden[b.id]).map(b=>b.id);const ex=ST.order[pid]||[];const merged=[...ex.filter(id=>all.includes(id))];all.forEach(id=>{if(!merged.includes(id))merged.push(id);});return merged;}
+
+function allRows(){
+  const rows=[];
+  ALL_PIDS.forEach(pid=>{const p=PROJ[pid];[...(p.books||[]),...(ST.custom[pid]||[])].filter(b=>b.t&&!ST.hidden[b.id]&&isDone(b.id)).forEach(b=>{const e=ST.edits[b.id]||{};rows.push({id:b.id,t:e.t||b.t,a:e.a||b.a,year:e.year||b.year,proj:p.name,color:p.color,date:ST.dates[b.id]||'',note:!!ST.notes[b.id],custom:!!(ST.custom[pid]||[]).find(x=>x.id===b.id),pid});});});
+  PZ_ALL.forEach(b=>{if(b.na||b.tba)return;const id='pz_'+b.yr;if(NOT_2026.has(id)||!isDone(id))return;const e=ST.edits[id]||{};rows.push({id,t:e.t||b.t,a:e.a||b.a,year:b.dy||b.yr,proj:'Pulitzer',color:'#d97757',date:ST.dates[id]||'',note:!!ST.notes[id],custom:false,pid:null});});
+  BK_ALL.forEach(b=>{if(b.tba)return;const id='bk_'+b.yr;if(!isDone(id))return;const e=ST.edits[id]||{};rows.push({id,t:e.t||b.t,a:e.a||b.a,year:b.dy||b.yr.replace(/[ab]$/,''),proj:'Booker',color:'#788c5d',date:ST.dates[id]||'',note:!!ST.notes[id],custom:false,pid:null});});
+  rows.forEach(r=>{r.ry=r.date?+r.date.slice(0,4):0;});
+  return rows;
+}
+
+function editForm(b,isCust,pid){
+  const bk=getBook(b);const id=esc(b.id);const note=esc(ST.notes[b.id]||'');const dateVal=esc(ST.dates[b.id]||'');
+  return`<div class="edit-form"><div id="ef-fb-${id}" style="margin-bottom:0"></div><div class="ef-row"><input class="ef-input" id="ef-t-${id}" value="${esc(bk.t)}" placeholder="Title"/><button class="ef-btn lu" id="ef-lu-${id}" onclick="lookupEdit('${id}')">Look up</button></div><div class="ef-row"><input class="ef-input" id="ef-a-${id}" value="${esc(bk.a||'')}" placeholder="Author"/><input class="ef-input yr" id="ef-y-${id}" value="${esc(bk.year||'')}" placeholder="Year"/></div><div class="ef-row"><textarea class="ef-notes" id="ef-n-${id}" placeholder="Notes, quotes, thoughts…">${note}</textarea></div><div class="ef-row"><span class="ef-lbl">Date completed</span><input type="date" class="ef-input" id="ef-d-${id}" value="${dateVal}" style="flex:1"/></div><div class="ef-row"><button class="ef-btn p" onclick="saveEdit('${id}')">Save</button><button class="ef-btn" onclick="cancelEdit()">Cancel</button>${pid&&!isDone(b.id)?`<button class="ef-btn" onclick="moveBook('${esc(pid)}','${id}',-1)" title="Move up in this list">▲ Up</button><button class="ef-btn" onclick="moveBook('${esc(pid)}','${id}',1)" title="Move down in this list">▼ Down</button>`:''}${pid?`<button class="ef-btn rm" onclick="deleteBook('${esc(pid)}','${id}')">Delete book</button>`:''}</div></div>`;
+}
+function addForm(pid){
+  const ep=esc(pid);const as=ADD_ST[pid]||{};
+  if(as.status==='loading')return`<div class="add-form"><div class="add-form-lbl">Looking up…</div></div>`;
+  if(as.status==='found')return`<div class="add-form"><div class="add-form-lbl">Found${as.src?' · via '+esc(as.src):''}</div><div class="add-form-found">${esc(as.t)} · ${esc(as.a)} · ${esc(as.year)}</div><div class="ef-row"><input class="ef-input" id="add-t-${ep}" value="${esc(as.t)}" placeholder="Title"/><input class="ef-input yr" id="add-y-${ep}" value="${esc(as.year)}" placeholder="Year"/></div><div class="ef-row"><input class="ef-input" id="add-a-${ep}" value="${esc(as.a)}" placeholder="Author"/><button class="ef-btn p" onclick="confirmAdd('${ep}')">Add +</button><button class="ef-btn" onclick="closeAdd('${ep}')">Cancel</button></div></div>`;
+  if(as.status==='manual')return`<div class="add-form"><div class="add-form-lbl">Not found — enter manually</div><div class="ef-row"><input class="ef-input" id="add-t-${ep}" value="${esc(as.t||'')}" placeholder="Title"/><input class="ef-input yr" id="add-y-${ep}" placeholder="Year"/></div><div class="ef-row"><input class="ef-input" id="add-a-${ep}" placeholder="Author"/><button class="ef-btn p" onclick="confirmAdd('${ep}')">Add +</button><button class="ef-btn" onclick="closeAdd('${ep}')">Cancel</button></div></div>`;
+  return`<div class="add-form"><div class="add-form-lbl">Add a book</div><div class="ef-row"><input class="ef-input" id="add-t-${ep}" placeholder="Title or partial title…" onkeydown="if(event.key==='Enter')lookupAdd('${ep}')"/><button class="ef-btn lu" onclick="lookupAdd('${ep}')">Look up</button></div></div>`;
+}
+
+function renderCard(pid,isPinned){
+  const p=PROJ[pid];const ord=getOrd(pid);const customIds=new Set((ST.custom[pid]||[]).map(b=>b.id));
+  const allMap=Object.fromEntries([...(p.books||[]),...(ST.custom[pid]||[])].filter(b=>b.t).map(b=>[b.id,b]));
+  const sorted=ord.map(id=>allMap[id]).filter(b=>b&&!isDone(b.id));
+  const bookMatches=sorted.map(b=>{if(!SEARCH)return null;const bk=getBook(b);return(bk.t+' '+(bk.a||'')).toLowerCase().includes(SEARCH);});
+  const hasMatch=!SEARCH||bookMatches.some(Boolean);
+  if(!hasMatch&&sorted.length===0&&!ADD_ST[pid])return'';
+  const isSL=pid===PINNED;const fw=true;const isAdding=!!ADD_ST[pid];
+  const dragEvents=isPinned?'':` ondragover="dCardOver(event,'${pid}')" ondrop="dCardDrop(event,'${pid}')"`;
+  let h=`<div class="card" data-pid="${esc(pid)}"${dragEvents}><div class="cstripe" style="background:${p.color}"></div>`;
+  const headCls=isPinned?'chead':'chead draggable';
+  const headDrag=isPinned?'':` draggable="true" ondragstart="dCardStart(event,'${pid}')" ondragend="dCardEnd(event)"`;
+  h+=`<div class="${headCls}"${headDrag}>${isPinned?'':'<span class="card-dh">⠿</span>'}<div class="chead-info"><div class="ctitle">${esc(p.name)}</div><div class="cdesc">${esc(p.desc||'')}</div></div><span class="cat-ct">${sorted.length} to read</span><button class="${isAdding?'cadd-btn active':'cadd-btn'}" onclick="event.stopPropagation();${isAdding?`closeAdd('${pid}')`:`openAdd('${pid}')`}" title="${isAdding?'Cancel':'Add a book'}">${isAdding?'×':'+'}</button></div>`;
+  h+=`<div class="blist">`;
+  if(sorted.length===0&&!isAdding){h+=`<div style="padding:12px;font-size:11px;color:var(--tx2);font-style:italic;text-align:center;grid-column:1/-1">${ord.length?'All books complete':'No books yet. Add one with +'}</div>`;}
+  sorted.forEach((b,bi)=>{
+    const bk=getBook(b);const sc=stateClass(b.id);const ch=chkIcon(b.id);
+    const isEditing=EDIT_ID===b.id;const isCust=customIds.has(b.id);
+    const matchCls=SEARCH?(bookMatches[bi]?' srch-match':' srch-dim'):'';
+    const hasNote=!!ST.notes[b.id];const ongoingCls=b.daily?' ongoing':'';
+    if(b.daily){h+=`<div class="bitem${fw?' cat-row':''}${sc?' '+sc:''}${ongoingCls}${matchCls}"><span style="width:16px;flex-shrink:0"></span>`;}
+    else{h+=`<div class="bitem${fw?' cat-row':''}${sc?' '+sc:''}${matchCls}" draggable="${!isEditing}" ondragstart="dStart(event,'${pid}','${b.id}')" ondragover="dOver(event,'${pid}','${b.id}')" ondrop="dDrop(event,'${pid}','${b.id}')" ondragend="dEnd(event)"><span class="dh">⠿</span>`;}
+    h+=`<span class="bchk ${ch.cls}" onclick="event.stopPropagation();toggle('${b.id}')" title="${ch.tip}">${ch.ico}</span>`;
+    h+=`<div class="bdet" title="${esc(bk.t)}${bk.a?' — '+esc(bk.a):''}" onclick="toggle('${b.id}')"><div class="btit">${esc(bk.t)}${b.daily?'<span class="bdaily">ongoing</span>':''}</div><div class="baut"><span class="bau">${esc(bk.a||'')}</span>${bk.year?`<span class="byr">${esc(bk.year)}</span>`:''}</div></div>`;
+    if(hasNote)h+=`<span class="bnote-dot" title="Has notes"></span>`;
+    h+=(isReading(b.id)?`<button class="bedit-btn stop-btn" onclick="event.stopPropagation();stopReading('${b.id}')" title="Stop reading — back to Not started">↩</button>`:'')+`<button class="bedit-btn" onclick="event.stopPropagation();openEdit('${b.id}')" title="Edit">✎</button></div>`;
+    if(isEditing)h+=editForm(b,isCust,pid);
+  });
+  if(isAdding)h+=addForm(pid);
+  h+=`</div></div>`;return h;
+}
+
+function homeBar(){
+  const gy=goalYear(),g=goalFor(gy);
+  const cnt=allRows().filter(r=>r.ry===gy).length+baseFor(gy);
+  const pzT=PZ.filter(b=>!b.na&&!b.tba).length,pzD=PZ.filter(b=>!b.na&&!b.tba&&isDone('pz_'+b.yr)).length;
+  const bkT=BK.filter(b=>!b.tba).length,bkD=BK.filter(b=>!b.tba&&isDone('bk_'+b.yr)).length;
+  let h='<div class="hbar">';
+  if(g>0){const pct=Math.min(100,Math.round(cnt/g*100));h+=`<div class="hb-goal" onclick="goYear(${gy})" title="Open ${gy} on the Completed tab"><span class="hb-lbl">${gy} goal</span><span class="hb-n">${cnt} / ${g}</span><div class="hb-bar"><i style="width:${pct}%"></i></div></div>`;}
+  else h+=`<div class="hb-goal" onclick="goYear(${gy})"><span class="hb-lbl">${gy}</span><span class="hb-n" style="color:var(--tx2);font-weight:400">${cnt} read · set a goal</span></div>`;
+  h+=`<div class="hb-links"><button class="hb-link" onclick="goTab('pulitzer')">Pulitzer <b>${pzD}/${pzT}</b> ›</button><button class="hb-link" onclick="goTab('booker')">Booker <b>${bkD}/${bkT}</b> ›</button></div></div>`;
+  return h;
+}
+function renderCats(){
+  const secs=CATS.map(pid=>{const p=PROJ[pid];const ord=getOrd(pid);const allMap=Object.fromEntries([...(p.books||[]),...(ST.custom[pid]||[])].filter(b=>b.t).map(b=>[b.id,b]));return{pid,p,books:ord.map(id=>allMap[id]).filter(b=>b&&!isDone(b.id))};});
+  const hit=b=>{const bk=getBook(b);return(bk.t+' '+(bk.a||'')).toLowerCase().includes(SEARCH);};
+  if(SEARCH&&!secs.some(s=>s.books.some(hit))&&!CATS.some(pid=>ADD_ST[pid]))return'';
+  let h=`<div class="card-wrap-full"><div class="card"><div class="cstripe" style="background:linear-gradient(90deg,${PROJ.business.color},${PROJ.creativity.color},${PROJ.philosophy.color})"></div><div class="chead"><div class="chead-info"><div class="ctitle">Categories</div><div class="cdesc">Business, art &amp; creativity, philosophy.</div></div></div>`;
+  secs.forEach(({pid,p,books})=>{
+    const isAdding=!!ADD_ST[pid];const customIds=new Set((ST.custom[pid]||[]).map(b=>b.id));
+    h+=`<div class="cat-sec-h"><span class="cat-dot" style="background:${p.color}"></span><span class="cat-nm">${esc(p.name)}</span><span class="cat-ds">${esc(p.desc||'')}</span><span class="cat-ct">${books.length}</span><button class="${isAdding?'cadd-btn active':'cadd-btn'}" onclick="${isAdding?`closeAdd('${pid}')`:`openAdd('${pid}')`}" title="${isAdding?'Cancel':'Add a book to '+esc(p.name)}">${isAdding?'×':'+'}</button></div><div class="blist">`;
+    if(!books.length&&!isAdding)h+=`<div style="padding:10px 12px;font-size:11px;color:var(--tx2);font-style:italic">${getOrd(pid).length?'All books complete':'No books yet. Add one with +'}</div>`;
+    books.forEach(b=>{
+      const bk=getBook(b);const sc=stateClass(b.id);const ch=chkIcon(b.id);const isEditing=EDIT_ID===b.id;
+      const matchCls=SEARCH?(hit(b)?' srch-match':' srch-dim'):'';const hasNote=!!ST.notes[b.id];
+      if(b.daily)h+=`<div class="bitem cat-row${sc?' '+sc:''} ongoing${matchCls}"><span style="width:16px;flex-shrink:0"></span>`;
+      else h+=`<div class="bitem cat-row${sc?' '+sc:''}${matchCls}" draggable="${!isEditing}" ondragstart="dStart(event,'${pid}','${b.id}')" ondragover="dOver(event,'${pid}','${b.id}')" ondrop="dDrop(event,'${pid}','${b.id}')" ondragend="dEnd(event)"><span class="dh">⠿</span>`;
+      h+=`<span class="bchk ${ch.cls}" onclick="event.stopPropagation();toggle('${b.id}')" title="${ch.tip}">${ch.ico}</span>`;
+      h+=`<div class="bdet" title="${esc(bk.t)}${bk.a?' — '+esc(bk.a):''}" onclick="toggle('${b.id}')"><div class="btit">${esc(bk.t)}${b.daily?'<span class="bdaily">ongoing</span>':''}</div><div class="baut"><span class="bau">${esc(bk.a||'')}</span>${bk.year?`<span class="byr">${esc(bk.year)}</span>`:''}</div></div>`;
+      if(hasNote)h+=`<span class="bnote-dot" title="Has notes"></span>`;
+      h+=(isReading(b.id)?`<button class="bedit-btn stop-btn" onclick="event.stopPropagation();stopReading('${b.id}')" title="Stop reading — back to Not started">↩</button>`:'')+`<button class="bedit-btn" onclick="event.stopPropagation();openEdit('${b.id}')" title="Edit">✎</button></div>`;
+      if(isEditing)h+=editForm(b,customIds.has(b.id),pid);
+    });
+    if(isAdding)h+=addForm(pid);
+    h+=`</div>`;
+  });
+  return h+`</div></div>`;
+}
+function rPr(){
+  const el=document.getElementById('v-projects');const cardOrd=getCardOrd();
+  let h=homeBar();
+  h+=`<div class="srch-wrap"><input id="srch-inp" type="search" placeholder="Search books across all projects…" oninput="setSearch(this.value)" value="${esc(SEARCH)}" autocomplete="off"/><span id="srch-x" class="srch-x${SEARCH?' on':''}" title="Clear search" onclick="clearSearch()">×</span></div>`;
+  h+=`<div class="legend"><span class="leg"><span class="bchk none" style="cursor:default;margin:0"></span>Not started</span><span class="leg"><span class="bchk rg" style="cursor:default;margin:0"></span>Reading</span><span class="leg">✓ Complete — see Completed tab</span></div><div class="pgrid">`;
+  const slHtml=renderCard(PINNED,true);if(slHtml)h+=`<div class="card-wrap-full">${slHtml}</div>`;
+  cardOrd.forEach(pid=>{const c=renderCard(pid,false);if(c)h+=FULLW.has(pid)?`<div class="card-wrap-full">${c}</div>`:c;});
+  h+=renderCats();
+  h+=`</div>`;el.innerHTML=h;
+}
+
+function numCls(i){return i<3?'rk-gold':i<10?'rk-blue':'rk-orange';}
+function goalCard(y,count,logged){
+  const bs=baseFor(y);
+  const g=goalFor(y);
+  if(GOAL_EDIT===y)return`<div class="goal-card"><div class="gc-top"><span class="gc-lbl">${y} goal</span><input type="number" min="0" max="999" id="goal-in" class="ef-input" style="max-width:90px;flex:none" value="${g||''}" placeholder="50" onkeydown="if(event.key==='Enter')saveGoal(${y});if(event.key==='Escape')cancelGoal()"/><span class="ef-lbl" style="padding-top:0" title="Books read this year that are not itemized in the tracker">+ not itemized</span><input type="number" min="0" max="999" id="base-in" class="ef-input" style="max-width:70px;flex:none" value="${bs}"/><button class="ef-btn p" onclick="saveGoal(${y})">Save</button><button class="ef-btn" onclick="cancelGoal()">Cancel</button>${GOAL_ERR?'<span class="gc-err">Enter a number from 0 to 999</span>':''}</div></div>`;
+  if(!g)return`<div class="goal-card"><div class="gc-top"><span class="gc-lbl">${y}</span><span class="gc-n"><b>${count}</b> book${count!==1?'s':''} read</span><button class="gc-set" onclick="editGoal(${y})">Set a goal</button></div></div>`;
+  const pct=Math.min(100,Math.round(count/g*100));const info=paceInfo(y,count,g);
+  return`<div class="goal-card"><div class="gc-top"><span class="gc-lbl">${y} goal</span><span class="gc-n"><b>${count}</b> / ${g}</span><span class="gc-pct">${pct}%</span><button class="gc-edit" onclick="editGoal(${y})" title="Change goal">✎</button></div><div class="gc-bar"><i style="width:${pct}%"></i>${info.mark!==null?`<u style="left:${info.mark}%"></u>`:''}</div><div class="gc-sub">${esc(info.text)}${bs?` · <span style="opacity:.7">${logged} itemized + ${bs} earlier</span>`:''}</div></div>`;
+}
+function rCx(){
+  const el=document.getElementById('v-completed');
+  const m=bmap();const all=allRows();
+  const yset=new Set([CUR_YEAR]);
+  all.forEach(r=>{if(r.ry)yset.add(r.ry);});
+  [...Object.keys(SEED_GOALS),...Object.keys(ST.goals)].forEach(y=>{if(goalFor(+y)>0)yset.add(+y);});
+  if(typeof CX_YEAR==='number')yset.add(CX_YEAR);
+  const years=[...yset].sort((a,b)=>a-b);
+  const undated=all.filter(r=>!r.ry).length;
+  if(CX_YEAR==='none'&&!undated)CX_YEAR=CUR_YEAR;
+  const num=typeof CX_YEAR==='number';
+  const rows=all.filter(r=>CX_YEAR==='all'||(CX_YEAR==='none'?!r.ry:r.ry===CX_YEAR));
+
+  let h='<div class="yr-row">';
+  years.forEach(y=>{const c=all.filter(r=>r.ry===y).length+baseFor(y);h+=`<button class="yr-pill${CX_YEAR===y?' on':''}" onclick="setYear(${y})">${y}<span>${c}</span></button>`;});
+  h+=`<button class="yr-pill${CX_YEAR==='all'?' on':''}" onclick="setYear('all')">All time<span>${all.length}</span></button>`;
+  if(undated)h+=`<button class="yr-pill${CX_YEAR==='none'?' on':''}" onclick="setYear('none')">No date<span>${undated}</span></button>`;
+  h+='</div>';
+
+  if(num){
+    h+=goalCard(CX_YEAR,rows.length+baseFor(CX_YEAR),rows.length);
+    const k=ttKey();
+    const tt=(ST.topTens[k]||[]).filter(id=>m[id]&&isDone(id));
+    ST.topTens[k]=tt;
+    h+=`<div class="tt-section"><div class="tt-hdr"><span class="tt-star">★</span><span class="tt-title">Top Ten of ${CX_YEAR}</span><span class="tt-badge">${tt.length} / 10</span></div>`;
+    if(!tt.length)h+=`<div class="tt-empty">${rows.length?'Pick your favorites from the books below.':'Books you finish in '+CX_YEAR+' will show up here.'}</div>`;
+    else{h+=`<div class="tt-body">`;tt.forEach((id,i)=>{const bk=m[id];const nc=numCls(i);h+=`<div class="tt-row" draggable="true" ondragstart="dTTStart(event,'${esc(id)}')" ondragover="dTTOver(event,'${esc(id)}')" ondrop="dTTDrop(event,'${esc(id)}')" ondragend="dTTEnd()"><span class="tt-dh">⠿</span><span class="tt-num${i<3?' top3':''} ${nc}">#${i+1}</span><div class="tt-info"><div class="tt-tit">${esc(bk.t)}<span class="tt-src">${esc(bk.proj)}</span></div><div class="tt-aut">${esc(bk.a)}</div></div><span class="mv"><button onclick="moveTT('${esc(id)}',-1)" title="Move up" aria-label="Move up">▲</button><button onclick="moveTT('${esc(id)}',1)" title="Move down" aria-label="Move down">▼</button></span><button class="tt-rm" onclick="removeTT('${esc(id)}')" title="Remove">×</button></div>`;});h+=`</div>`;}
+    if(tt.length<10){const cands=rows.filter(r=>!tt.includes(r.id)).sort((a,b)=>a.proj.localeCompare(b.proj)||a.t.localeCompare(b.t));if(cands.length){const opts=cands.map(c=>`<option value="${esc(c.id)}">${esc(c.t)} — ${esc(c.a)}</option>`).join('');h+=`<div class="tt-add"><select id="tt-sel"><option value="">Add a book to Top Ten…</option>${opts}</select><button class="tt-add-btn" onclick="addTT()">Add</button></div>`;}}
+    else h+=`<div class="tt-full">Top Ten complete — drag ⠿ or use ▲▼ to reorder.</div>`;
+    h+=`</div>`;
+  }
+
+  const{col,dir}=CX_SORT;
+  rows.sort((a,b)=>{let av,bv;if(col==='title'){av=a.t.toLowerCase();bv=b.t.toLowerCase();}else if(col==='author'){av=(a.a||'').toLowerCase();bv=(b.a||'').toLowerCase();}else if(col==='year'){av=a.year||'9999';bv=b.year||'9999';}else if(col==='date'){av=a.date||'0000-00';bv=b.date||'0000-00';}else{av=a.proj.toLowerCase()+a.t.toLowerCase();bv=b.proj.toLowerCase()+b.t.toLowerCase();}return av<bv?-dir:av>bv?dir:0;});
+  const ar=c=>CX_SORT.col===c?(CX_SORT.dir===1?'▲':'▼'):'⇅';
+  const th=(c,label)=>`<th class="${CX_SORT.col===c?'sorted':''}" onclick="setCxSort('${c}')">${label} <span style="opacity:.5;font-size:9px">${ar(c)}</span></th>`;
+  const label=num?'Completed in '+CX_YEAR:CX_YEAR==='all'?'All completed':'Completed · no date';
+  h+=`<div class="cx-hdr"><span class="cx-title">${label}</span><span class="cx-count">${rows.length} book${rows.length!==1?'s':''}</span><select class="cx-sort" aria-label="Sort" onchange="setCxSortSel(this.value)">${[['date','Finished'],['title','Title'],['author','Author'],['year','Pub year'],['proj','Project']].map(([v,l])=>`<option value="${v}"${CX_SORT.col===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></div>`;
+  if(!rows.length)h+=`<div class="cx-empty">${num?'Nothing finished in '+CX_YEAR+' yet. Mark a book complete and it lands here with today’s date.':'No books here yet.'}</div>`;
+  else{
+    h+=`<table class="cx-table"><thead><tr><th></th>${th('title','Title')}${th('author','Author')}${th('year','Pub')}${th('proj','Project')}${th('date','Finished')}<th></th></tr></thead><tbody>`;
+    rows.forEach((r,i)=>{
+      const dateStr=r.date?formatDate(r.date):'—';
+      const inTop=(ST.topTens[String(r.ry)]||[]).includes(r.id);
+      h+=`<tr class="cx-row" style="${inTop?'background:rgba(217,119,87,.04)':''}"><td class="cx-n">${i+1}</td><td class="cx-title-cell">${esc(r.t)}${r.note?'<span class="cx-note-dot" title="Has notes"></span>':''}${inTop?'<span style="font-size:9px;color:var(--ac);margin-left:5px">★</span>':''}</td><td class="cx-author">${esc(r.a||'')}</td><td class="cx-year">${esc(r.year||'')}</td><td><span class="cx-proj" style="background:${r.color}18;color:${r.color};border:0.5px solid ${r.color}40">${esc(r.proj)}</span></td><td class="cx-date">${esc(dateStr)}</td><td class="cx-act-cell"><button class="cx-edit" onclick="openEdit('${r.id}')" title="Edit">✎</button><button class="cx-uncheck" onclick="unComplete('${r.id}')" title="Mark as not complete">↩</button></td></tr>`;
+      if(EDIT_ID===r.id){const b={id:r.id,t:r.t,a:r.a,year:r.year};h+=`<tr><td colspan="7" style="padding:0">${editForm(b,r.custom,r.pid)}</td></tr>`;}
+    });
+    h+=`</tbody></table>`;
+  }
+  el.innerHTML=h;
+}
+
+function rkCls(i){return i<3?'rk-gold':i<10?'rk-blue':'rk-orange';}
+function setEra(k,v){ERA[k]=v;EDIT_ID=null;rBk();rPz();}
+function eraRow(k){const e=ERA[k];return`<div class="era-row"><button class="yr-pill${e==='21'?' on':''}" onclick="setEra('${k}','21')">21st century</button><button class="yr-pill${e==='20'?' on':''}" onclick="setEra('${k}','20')">20th century</button></div>`;}
+const RKO={pz:false,bk:false};
+function toggleRk(k){RKO[k]=!RKO[k];EDIT_ID=null;rBk();rPz();}
+function prizeTab(list,prefix,projName,title,subtitle,eraKey){
+  const ranked=ST.rnk.filter(r=>r.proj===projName&&list.some(b=>(prefix+b.yr)===r.id));
+  const reading=list.filter(b=>!b.na&&!b.tba&&isReading(prefix+b.yr));
+  const total=list.filter(b=>!b.na&&!b.tba).length;
+  const pct=Math.round(ranked.length/total*100);
+  const rkOpen=RKO[eraKey];
+  let h=eraRow(eraKey)+`<div class="pzhdr"><h2>${title}</h2><div class="pzsub">${subtitle}</div></div>`;
+  h+=`<div class="pzpw"><div class="pzbar"><div class="pzbarf" style="width:${pct}%"></div></div><span>${ranked.length} / ${total} · ${pct}%${reading.length?` · <span style="color:var(--ac)">${reading.length} reading</span>`:''}</span></div>`;
+  const decs={};list.forEach(b=>{const dk=String(Math.floor(parseInt(b.yr)/10)*10);if(!decs[dk])decs[dk]=[];decs[dk].push(b);});
+  Object.keys(decs).sort((x,y)=>+x-+y).forEach(dk=>{
+    h+=`<div class="dec"><div class="dlbl">${dk}s</div><div class="pzgrid">`;
+    decs[dk].forEach(b=>{
+      const id=prefix+b.yr;const dy=b.dy||b.yr.replace(/[ab]$/,'');const jt=b.joint?'<span class="joint">joint</span>':'';
+      if(b.tba){h+=`<div class="pzit sp"><span class="pzyr">${esc(dy)}</span><div class="pzbk"><div class="pztit">TBA</div><div class="pzaut">${esc(b.a)}</div></div><span class="pzck">…</span></div>`;return;}
+      if(b.na){h+=`<div class="pzit sp"><span class="pzyr">${esc(b.yr)}</span><div class="pzbk"><div class="pztit">No award</div></div></div>`;return;}
+      const bk=ranked.find(r=>r.id===id);
+      if(bk){
+        const i=ranked.indexOf(bk);const rc=rkCls(i);const ee=ST.edits[id]||{};
+        h+=`<div class="pzit dn" onclick="openEdit('${id}')" title="Edit / set date"><span class="pzyr">${esc(dy)}</span><div class="pzbk"><div class="pztit">${esc(ee.t||bk.t)}${jt}</div><div class="pzaut">${esc(ee.a||bk.a)}</div></div><span class="pzrn ${rc}">#${i+1}</span><span class="pzck" onclick="event.stopPropagation();toggle('${id}')" title="Click to uncomplete">✓</span></div>`;
+        if(EDIT_ID===id&&!rkOpen)h+=`<div style="grid-column:1/-1">${editForm({id,t:bk.t,a:bk.a,year:dy},false,null)}</div>`;
+      }else if(isReading(id)){
+        h+=`<div class="pzit rg" onclick="toggle('${id}')"><span class="pzyr">${esc(dy)}</span><div class="pzbk"><div class="pztit">${esc(b.t)}${jt}</div><div class="pzaut">${esc(b.a)}</div></div><span class="pzck"><span class="pzstop" onclick="event.stopPropagation();stopReading('${id}')" title="Stop reading — back to Not started">↩</span><span class="bchk rg" style="margin:0"></span></span></div>`;
+      }else{
+        h+=`<div class="pzit" onclick="toggle('${id}')"><span class="pzyr">${esc(dy)}</span><div class="pzbk"><div class="pztit" title="${esc(b.t)}">${esc(b.t)}${jt}</div><div class="pzaut">${esc(b.a)}</div></div><span class="pzck"><span class="bchk none" style="margin:0"></span></span></div>`;
+      }
+    });
+    h+=`</div></div>`;
+  });
+  if(ranked.length){
+    h+=`<div class="pz-sec" style="margin-top:12px"><button class="pz-tog" onclick="toggleRk('${eraKey}')"><span>${rkOpen?'▾':'▸'}</span> Rankings <b>${ranked.length}</b>${rkOpen?' — drag ⠿ or use ▲▼ to reorder':''}</button>`;
+    if(rkOpen)ranked.forEach((bk,i)=>{
+      const listEntry=list.find(b=>(prefix+b.yr)===bk.id);
+      const dispYr=listEntry?.dy||(listEntry?.yr||'').replace(/[ab]$/,'');
+      const dateStr=ST.dates[bk.id]?formatDate(ST.dates[bk.id]):'';
+      const isEd=EDIT_ID===bk.id;const eid=esc(bk.id);const proj=esc(projName);
+      h+=`<div class="pzrk-row ${rkCls(i)}" draggable="true" ondragstart="dRkStart(event,'${eid}')" ondragover="dRkOver(event,'${eid}','${proj}')" ondrop="dRkDrop(event,'${eid}','${proj}')" ondragend="dRkEnd()"><span class="dh">⠿</span><span class="pzrk-num">#${i+1}</span><span class="pzrk-yr">${esc(dispYr)}</span><div class="pzrk-info"><div class="pzrk-tit">${esc(bk.t)}${listEntry?.joint?'<span class="joint">joint</span>':''}</div><div class="pzrk-aut">${esc(bk.a)}</div></div>${dateStr?`<div class="pzrk-date">${esc(dateStr)}</div>`:''}<span class="mv"><button onclick="moveRk('${eid}',-1)" title="Move up" aria-label="Move up">▲</button><button onclick="moveRk('${eid}',1)" title="Move down" aria-label="Move down">▼</button></span><button class="pzrk-edit" onclick="event.stopPropagation();openEdit('${eid}')" title="Edit / set date">✎</button><span class="pzrk-ck" onclick="toggle('${eid}')" title="Click to uncomplete">✓</span></div>`;
+      if(isEd){const b={id:bk.id,t:bk.t,a:bk.a,year:dispYr};h+=editForm(b,false,null);}
+    });
+    h+=`</div>`;
+  }
+  return h;
+}
+function rBk(){const e=ERA.bk==='20';document.getElementById('v-booker').innerHTML=prizeTab(e?BK20:BK,'bk_','Booker','Booker Prize',e?'1969 – 1999 · 1974 and 1992 had joint winners · ranked by # · open Rankings to reorder':'2000 – present · 2019 had joint winners · ranked by # · open Rankings to reorder','bk');}
+function rPz(){const e=ERA.pz==='20';document.getElementById('v-pulitzer').innerHTML=prizeTab(e?PZ20:PZ,'pz_','Pulitzer','Pulitzer Prize for Fiction',e?'1918 – 1999 · Novel until 1947, Fiction since · ranked by # · open Rankings to reorder':'2000 – present · ranked by # · open Rankings to reorder','pz');}
+{const _f={rPr,rCx,rBk,rPz};
+rPr=function(){_f.rPr();a11y(document.getElementById('v-projects'));};
+rCx=function(){_f.rCx();a11y(document.getElementById('v-completed'));};
+rBk=function(){_f.rBk();a11y(document.getElementById('v-booker'));};
+rPz=function(){_f.rPz();a11y(document.getElementById('v-pulitzer'));};}
+
+// ── Export / Import ──
+function showToast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function exportData(){
+  const payload={_exported:new Date().toISOString(),_version:'v40'};KEYS.forEach(k=>{payload[k]=ST[k];});
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');
+  a.href=url;a.download='reading_tracker_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('Data exported \u2713');
+}
+function importData(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=async(e)=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data||typeof data.reads!=='object')throw new Error('Invalid file');
+      KEYS.forEach(k=>{if(data[k]!==undefined&&data[k]!==null)ST[k]=data[k];});
+      try{migrate();}catch(_){}
+      await sv();render();showToast('Data restored \u2713');
+    }catch(err){showToast('Error: not a valid backup file');}
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+load();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}
+</script>
+</body>
+</html>
