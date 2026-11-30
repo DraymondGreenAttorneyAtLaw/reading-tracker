@@ -1,11 +1,11 @@
 {
-  "name": "Reading Widget",
-  "short_name": "Reading Widget",
+  "name": "SHITIREAD",
+  "short_name": "SHITIREAD",
   "description": "Personal reading tracker \u2014 Pulitzer, Booker, and beyond",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#080809",
+  "theme_color": "#080809",
   "orientation": "portrait-primary",
   "icons": [
     {

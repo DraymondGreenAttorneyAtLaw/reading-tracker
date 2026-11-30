@@ -1,4 +1,4 @@
-const CACHE = 'reading-tracker-v6';
+const CACHE = 'reading-tracker-v35';
 const ASSETS = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 // On install: cache all assets
