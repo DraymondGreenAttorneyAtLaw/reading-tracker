@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- SHITIREAD — single-file PWA. Data: localStorage key rpt_v4 (see README). Build: v67 -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -743,9 +744,6 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;o
 .pz-rk,#pz-rk,.rk-wrap{margin-bottom:0!important}
 .pzaut{white-space:nowrap!important}
 @media (max-width:560px){.tab{padding:11px 9px!important;font-size:13px!important;letter-spacing:.08em!important}.tb-n{margin-left:5px!important}}
-.pzrr{font-size:13px;font-weight:700;letter-spacing:.04em;color:#cf9a42;border:1px solid rgba(207,154,66,.45);padding:1px 7px;margin-right:6px;cursor:pointer;white-space:nowrap}
-.pzrr.on{background:#7a1c1f;color:#f6e6c0;border-color:#cf9a42}.pzrr.x{padding:1px 6px;background:none;color:#bba37d;border-color:var(--line)}
-.pzrrw{flex:0 0 100%;display:flex;justify-content:flex-end;gap:6px;padding-top:3px}.pzrr{margin-right:0!important}
 .add-rr{display:flex;align-items:center;gap:8px;cursor:pointer}
 .rr-res{margin:8px 0 12px;border:1px solid rgba(207,154,66,.4);background:rgba(207,154,66,.06);padding:10px 12px}
 .rr-h{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#cf9a42;margin-bottom:6px}
@@ -966,7 +964,6 @@ async function load(){
 }
 async function sv(){try{await window.storage.set(SK,JSON.stringify(ST));}catch(e){}}
 
-function snapUndo(msg){const snap=JSON.stringify(ST);showUndo(msg,()=>{ST=JSON.parse(snap);sv();render();});}
 function toggle(id){
   const cur=ST.reads[id];const title=(bmap()[id]||{}).t||'Book';const snap=JSON.stringify(ST);let msg;
   if(!cur){ST.reads[id]='reading';ST.rnk=ST.rnk.filter(r=>r.id!==id);dropFromTT(id);msg='Started “'+title+'”';}
@@ -1177,31 +1174,6 @@ function homeBar(){
   else h+=`<div class="hb-goal" onclick="goYear(${gy})"><span class="hb-lbl">${gy}</span><span class="hb-n" style="color:var(--tx2);font-weight:400">${cnt} read · set a goal</span></div>`;
   h+=`<div class="hb-links"><button class="hb-link" onclick="goTab('pulitzer')" title="Read in ${gy} · ${pzD} of ${pzT} overall">Pulitzer <b>${pzY}</b> ›</button><button class="hb-link" onclick="goTab('booker')" title="Read in ${gy} · ${bkD} of ${bkT} overall">Booker <b>${bkY}</b> ›</button>${stoicChip()}</div></div>`;
   return h;
-}
-function renderCats(){
-  const secs=CATS.map(pid=>{const p=PROJ[pid];const ord=getOrd(pid);const allMap=Object.fromEntries([...(p.books||[]),...(ST.custom[pid]||[])].filter(b=>b.t).map(b=>[b.id,b]));return{pid,p,books:ord.map(id=>allMap[id]).filter(b=>b&&!isDone(b.id))};});
-  const hit=b=>{const bk=getBook(b);return(bk.t+' '+(bk.a||'')).toLowerCase().includes(SEARCH);};
-  if(SEARCH&&!secs.some(s=>s.books.some(hit))&&!CATS.some(pid=>ADD_ST[pid]))return'';
-  let h=`<div class="card-wrap-full"><div class="card"><div class="cstripe" style="background:linear-gradient(90deg,${PROJ.business.color},${PROJ.creativity.color},${PROJ.philosophy.color})"></div><div class="chead"><div class="chead-info"><div class="ctitle">Categories</div><div class="cdesc">Business, art &amp; creativity, philosophy.</div></div></div>`;
-  secs.forEach(({pid,p,books})=>{
-    const isAdding=!!ADD_ST[pid];const customIds=new Set((ST.custom[pid]||[]).map(b=>b.id));
-    h+=`<div class="cat-sec-h"><span class="cat-dot" style="background:${p.color}"></span><span class="cat-nm">${esc(p.name)}</span><span class="cat-ds">${esc(p.desc||'')}</span><span class="cat-ct">${books.length}</span><button class="${isAdding?'cadd-btn active':'cadd-btn'}" onclick="${isAdding?`closeAdd('${pid}')`:`openAdd('${pid}')`}" title="${isAdding?'Cancel':'Add a book to '+esc(p.name)}">${isAdding?'×':'+'}</button></div><div class="blist">`;
-    if(!books.length&&!isAdding)h+=`<div style="padding:10px 12px;font-size:11px;color:var(--tx2);font-style:italic">${getOrd(pid).length?'All books complete':'No books yet. Add one with +'}</div>`;
-    books.forEach(b=>{
-      const bk=getBook(b);const sc=stateClass(b.id);const ch=chkIcon(b.id);const isEditing=EDIT_ID===b.id;
-      const matchCls=SEARCH?(hit(b)?' srch-match':' srch-dim'):'';const hasNote=!!ST.notes[b.id];
-      if(b.daily)h+=`<div class="bitem cat-row${sc?' '+sc:''} ongoing${matchCls}"><span style="width:16px;flex-shrink:0"></span>`;
-      else h+=`<div class="bitem cat-row${sc?' '+sc:''}${matchCls}" draggable="${!isEditing}" ondragstart="dStart(event,'${pid}','${b.id}')" ondragover="dOver(event,'${pid}','${b.id}')" ondrop="dDrop(event,'${pid}','${b.id}')" ondragend="dEnd(event)"><span class="dh">⠿</span>`;
-      h+=`<span class="bchk ${ch.cls}" onclick="event.stopPropagation();toggle('${b.id}')" title="${ch.tip}">${ch.ico}</span>`;
-      h+=`<div class="bdet" title="${esc(bk.t)}${bk.a?' — '+esc(bk.a):''}" onclick="toggle('${b.id}')"><div class="btit">${esc(bk.t)}${b.daily?'<span class="bdaily">ongoing</span>':''}</div><div class="baut"><span class="bau">${esc(bk.a||'')}</span>${bk.year?`<span class="byr">${esc(bk.year)}</span>`:''}</div></div>`;
-      if(hasNote)h+=`<span class="bnote-dot" title="Has notes"></span>`;
-      h+=(isReading(b.id)?`<button class="bedit-btn stop-btn" onclick="event.stopPropagation();stopReading('${b.id}')" title="Stop reading — back to Not started">↩</button>`:'')+`<button class="bedit-btn" onclick="event.stopPropagation();openEdit('${b.id}')" title="Edit">✎</button></div>`;
-      if(isEditing)h+=editForm(b,customIds.has(b.id),pid);
-    });
-    if(isAdding)h+=addForm(pid);
-    h+=`</div>`;
-  });
-  return h+`</div></div>`;
 }
 function rPr(){
   const el=document.getElementById('v-projects');const cardOrd=getCardOrd();
@@ -1482,42 +1454,27 @@ function tabBadge(){const t=document.querySelector('.tab[data-v="completed"]');i
 const LOCKED=['pz_2019'];
 function isLocked(id){return LOCKED.indexOf(id)>=0;}
 function lockNote(id){capToast('“'+((bmap()[id]||{}).t||'This book')+'” is locked as read on the Pulitzer page.');}
-function seedOverstory(){return;if(!ST.flags||typeof ST.flags!=='object')ST.flags={};if(ST.flags.ovrr)return;
-  if(!ST.flags.nolink)ST.flags.nolink={};
-  let have=null;Object.keys(ST.custom).forEach(k=>(ST.custom[k]||[]).forEach(b=>{if(b&&b.t&&/^the overstory$/i.test(b.t.trim())&&ST.rereads&&ST.rereads[b.id]&&!/^pq_/.test(b.id))have=b;}));
-  if(have){ST.flags.nolink[have.id]=1;LK=null;if(ST.reads[have.id]===true&&ST.dates[have.id]&&ST.dates[have.id]===ST.dates.pz_2019){ST.reads[have.id]=false;delete ST.dates[have.id];ST.rnk=ST.rnk.filter(r=>r.id!==have.id);}ST.flags.ovrr=1;sv();return;}
-  const id='c_overstory_rr';if(!ST.custom[PINNED])ST.custom[PINNED]=[];
-  if(!ST.custom[PINNED].some(b=>b.id===id))ST.custom[PINNED].push({id,t:'The Overstory',a:'Richard Powers',year:'2018'});
-  if(!ST.rereads)ST.rereads={};if(!ST.rereads[id])ST.rereads[id]={d:''};
-  if(!ST.flags.nolink)ST.flags.nolink={};ST.flags.nolink[id]=1;LK=null;
-  ST.flags.ovrr=1;sv();}
-function repairOverstory(){if(!ST.flags||typeof ST.flags!=='object')ST.flags={};const F=ST.flags;if(F.ovfix2)return;if(!F.nolink)F.nolink={};
-  const copies=[];Object.keys(ST.custom).forEach(k=>(ST.custom[k]||[]).forEach(b=>{if(b&&b.t&&/^the overstory$/i.test(b.t.trim())&&!/^pq_/.test(b.id)&&((ST.rereads&&ST.rereads[b.id])||b.id==='c_overstory_rr'))copies.push({k,b});}));
-  copies.forEach(({b})=>{F.nolink[b.id]=1;if(ST.reads[b.id]===true&&ST.dates[b.id]&&ST.dates[b.id]===ST.dates.pz_2019){ST.reads[b.id]=false;delete ST.dates[b.id];ST.rnk=ST.rnk.filter(r=>r.id!==b.id);}});
-  const sd=copies.find(c=>c.b.id==='c_overstory_rr');
-  if(sd&&copies.length>1&&!ST.reads[sd.b.id]){ST.custom[sd.k]=ST.custom[sd.k].filter(b=>b.id!=='c_overstory_rr');if(ST.rereads)delete ST.rereads.c_overstory_rr;if(ST.order&&ST.order[sd.k])ST.order[sd.k]=ST.order[sd.k].filter(i=>i!=='c_overstory_rr');}
-  F.ovfix2=1;LK=null;sv();}
-function repairOverstory3(){const F=ST.flags;if(F.ovfix3)return;
-  Object.keys(ST.custom).forEach(k=>(ST.custom[k]||[]).forEach(b=>{if(b&&/^the overstory$/i.test((b.t||'').trim())&&!/^pq_/.test(b.id)&&ST.rereads&&ST.rereads[b.id])ST.rereads[b.id].nx=1;}));
-  F.ovfix3=1;sv();}
-function repairOverstory4(){const F=ST.flags;if(F.ovfix4)return;if(!F.nolink)F.nolink={};
+function normOverstory5(){const F=ST.flags;if(F.ovfix5)return;if(!F.nolink)F.nolink={};if(!ST.rereads)ST.rereads={};
+  const hasPq=Object.keys(ST.custom).some(k=>(ST.custom[k]||[]).some(b=>b&&/^pq_pz_2019$/.test(b.id)));
   const cp=[];Object.keys(ST.custom).forEach(k=>(ST.custom[k]||[]).forEach(b=>{if(b&&/^the overstory$/i.test((b.t||'').trim())&&!/^pq_/.test(b.id))cp.push({k,b});}));
-  cp.forEach((c,i)=>{const id=c.b.id;
-    if(i>0){ST.custom[c.k]=ST.custom[c.k].filter(x=>x.id!==id);if(ST.order&&ST.order[c.k])ST.order[c.k]=ST.order[c.k].filter(x=>x!==id);delete ST.rereads[id];delete ST.reads[id];delete ST.dates[id];delete ST.nolink;if(F.nolink)delete F.nolink[id];return;}
-    ST.reads[id]=false;delete ST.dates[id];ST.rnk=ST.rnk.filter(r=>r.id!==id);if(typeof dropFromTT==='function')dropFromTT(id);
-    ST.rereads[id]={d:'',nx:1};F.nolink[id]=1;});
-  F.ovfix4=1;LK=null;sv();}
-function ensureLocks(){if(ST.flags&&ST.flags.rrnow)delete ST.flags.rrnow;repairOverstory();repairOverstory3();repairOverstory4();seedOverstory();let ch=false;LOCKED.forEach(id=>{if(ST.reads[id]!==true){ST.reads[id]=true;ch=true;}});if(!ST.flags||typeof ST.flags!=='object')ST.flags={};return ch;}
+  const drop=c=>{ST.custom[c.k]=ST.custom[c.k].filter(x=>x.id!==c.b.id);if(ST.order&&ST.order[c.k])ST.order[c.k]=ST.order[c.k].filter(x=>x!==c.b.id);delete ST.rereads[c.b.id];delete ST.reads[c.b.id];delete ST.dates[c.b.id];if(F.nolink)delete F.nolink[c.b.id];};
+  const pzd=ST.dates.pz_2019||'2026-01-01';
+  if(hasPq){ /* original is the prize-origin entry; every custom copy is a re-read waiting to start */
+    cp.forEach((c,i)=>{if(i>0){drop(c);return;}const id=c.b.id;ST.reads[id]=false;delete ST.dates[id];ST.rnk=ST.rnk.filter(r=>r.id!==id);ST.rereads[id]={d:'',nx:1};F.nolink[id]=1;});
+  }else{ /* original is a custom entry: keep exactly one, finished, as the original */
+    let keep=null;
+    if(cp.length){keep=cp.slice().sort((a,b)=>{const ra=ST.reads[a.b.id]===true?0:1,rb=ST.reads[b.b.id]===true?0:1;if(ra!==rb)return ra-rb;return String(ST.dates[a.b.id]||'9').localeCompare(String(ST.dates[b.b.id]||'9'));})[0];}
+    else if(ST.dates.pz_2019){const id='c_overstory_orig';if(!ST.custom[PINNED])ST.custom[PINNED]=[];ST.custom[PINNED].push({id,t:'The Overstory',a:'Richard Powers',year:'2018'});keep={k:PINNED,b:{id,t:'The Overstory'}};}
+    cp.forEach(c=>{if(c!==keep)drop(c);});
+    if(!keep){F.ovfix5=1;sv();return;}
+    const id=keep.b.id;ST.reads[id]=true;if(!ST.dates[id])ST.dates[id]=pzd;delete ST.rereads[id];delete F.nolink[id];if(typeof addRnk==='function')addRnk(id);
+  }
+  F.ovfix5=1;LK=null;sv();}
+function ensureLocks(){if(ST.flags&&ST.flags.rrnow)delete ST.flags.rrnow;normOverstory5();let ch=false;LOCKED.forEach(id=>{if(ST.reads[id]!==true){ST.reads[id]=true;ch=true;}});return ch;}
 {const _t=toggle;toggle=function(id){if(isLocked(id)){lockNote(id);return;}return _t.apply(this,arguments);};
  const _s=stopReading;stopReading=function(id){if(isLocked(id))return;return _s.apply(this,arguments);};
  const _u=unComplete;unComplete=function(id){if(isLocked(id)){lockNote(id);return;}return _u.apply(this,arguments);};
  const _d=deleteBook;deleteBook=function(pid,id){if(isLocked(id)){lockNote(id);return;}return _d.apply(this,arguments);};}
-function rrNow(id){return !!(ST.flags&&ST.flags.rrnow&&ST.flags.rrnow[id]);}
-function rrToggle(id){ensureLocks();const snap=JSON.stringify(ST);const t=(bmap()[id]||{}).t||'Book';let msg;
-  if(!rrNow(id)){ST.flags.rrnow[id]=1;msg='Re-reading “'+t+'”';}
-  else{delete ST.flags.rrnow[id];const old=ST.dates[id]||'';const x=ST.rereads[id];ST.rereads[id]={d:x?x.d:old};ST.dates[id]=todayISO();msg='Finished re-reading “'+t+'”';}
-  sv();render();showUndo(msg,()=>{ST=JSON.parse(snap);sv();render();});}
-function rrCancel(id){const snap=JSON.stringify(ST);delete ST.flags.rrnow[id];sv();render();showUndo('Stopped re-reading',()=>{ST=JSON.parse(snap);sv();render();});}
 function lockPatch(){LOCKED.forEach(id=>{const row=document.querySelector('.pzit[onclick*="'+id+'"]');if(!row||row.dataset.lk)return;row.dataset.lk='1';const ck=row.querySelector('.pzck');if(!ck)return;
   ck.setAttribute('onclick',"event.stopPropagation();lockNote('"+id+"')");ck.title='Locked as read';
   });}
