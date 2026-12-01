@@ -1479,6 +1479,9 @@ const LOCKED=['pz_2019'];
 function isLocked(id){return LOCKED.indexOf(id)>=0;}
 function lockNote(id){capToast('“'+((bmap()[id]||{}).t||'This book')+'” is locked as read on the Pulitzer page.');}
 function seedOverstory(){if(!ST.flags||typeof ST.flags!=='object')ST.flags={};if(ST.flags.ovrr)return;
+  if(!ST.flags.nolink)ST.flags.nolink={};
+  let have=null;Object.keys(ST.custom).forEach(k=>(ST.custom[k]||[]).forEach(b=>{if(b&&b.t&&/^the overstory$/i.test(b.t.trim())&&ST.rereads&&ST.rereads[b.id]&&!/^pq_/.test(b.id))have=b;}));
+  if(have){ST.flags.nolink[have.id]=1;LK=null;if(ST.reads[have.id]===true&&ST.dates[have.id]&&ST.dates[have.id]===ST.dates.pz_2019){ST.reads[have.id]=false;delete ST.dates[have.id];ST.rnk=ST.rnk.filter(r=>r.id!==have.id);}ST.flags.ovrr=1;sv();return;}
   const id='c_overstory_rr';if(!ST.custom[PINNED])ST.custom[PINNED]=[];
   if(!ST.custom[PINNED].some(b=>b.id===id))ST.custom[PINNED].push({id,t:'The Overstory',a:'Richard Powers',year:'2018'});
   if(!ST.rereads)ST.rereads={};if(!ST.rereads[id])ST.rereads[id]={d:''};
@@ -1506,7 +1509,10 @@ function lockPatch(){LOCKED.forEach(id=>{const row=document.querySelector('.pzit
 {const _af=addForm;addForm=function(pid){let h=_af.apply(this,arguments);if(!/add-a-/.test(h))return h;const ep=esc(pid);
   const row='<div class="ef-row"><label class="ef-lbl add-rr"><input type="checkbox" id="add-r-'+ep+'" onchange="document.getElementById(\'add-rw-'+ep+'\').style.display=this.checked?\'flex\':\'none\'"/> Re-read — log it twice</label></div><div class="ef-row" id="add-rw-'+ep+'" style="display:none"><span class="ef-lbl">First read</span><input type="date" class="ef-input" id="add-rd-'+ep+'" style="flex:1"/><span class="ef-lbl" style="opacity:.7">blank = before</span></div>';
   const i=h.lastIndexOf('</div>');return h.slice(0,i)+row+h.slice(i);};}
-{const _c2=confirmAdd;confirmAdd=function(pid){const c=document.getElementById('add-r-'+pid),d=document.getElementById('add-rd-'+pid);const rr=!!(c&&c.checked),rd=d?d.value.trim():'';const n0=(ST.custom[pid]||[]).length;_c2.apply(this,arguments);const L=ST.custom[pid]||[];if(rr&&L.length>n0){if(!ST.rereads)ST.rereads={};const nid=L[L.length-1].id;ST.rereads[nid]={d:rd};if(!ST.flags.nolink)ST.flags.nolink={};ST.flags.nolink[nid]=1;LK=null;sv();render();}};}
+{const _c2=confirmAdd;confirmAdd=function(pid){const c=document.getElementById('add-r-'+pid),d=document.getElementById('add-rd-'+pid);const rr=!!(c&&c.checked),rd=d?d.value.trim():'';const n0=(ST.custom[pid]||[]).length;_c2.apply(this,arguments);const L=ST.custom[pid]||[];if(rr&&L.length>n0){if(!ST.rereads)ST.rereads={};const nid=L[L.length-1].id;ST.rereads[nid]={d:rd};if(!ST.flags.nolink)ST.flags.nolink={};ST.flags.nolink[nid]=1;LK=null;ST.reads[nid]=false;delete ST.dates[nid];ST.rnk=ST.rnk.filter(r=>r.id!==nid);sv();render();}};}
+
+/* ---- Home page: no Pulitzer / Booker cards (they live on their own tabs) ---- */
+{const _gc=getCardOrd;getCardOrd=function(){return _gc.apply(this,arguments).filter(p=>p!=='pulitzer'&&p!=='booker');};}
 
 // ── Export / Import ──
 function showToast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
