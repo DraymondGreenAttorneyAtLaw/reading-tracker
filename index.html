@@ -1394,7 +1394,7 @@ function lk(){
   BK_ALL.forEach(b=>{if(!b.tba)prize.push({id:'bk_'+b.yr,t:b.t,a:b.a});});
   prize.forEach(p=>{const e=ST.edits[p.id]||{};p.n=normT(e.t||p.t);p.l=_ln(e.a||p.a);});
   const L={};const add=(x,y)=>{(L[x]=L[x]||[]).push(y);(L[y]=L[y]||[]).push(x);};
-  ALL_PIDS.forEach(pid=>{[...(PROJ[pid].books||[]),...(ST.custom[pid]||[])].filter(b=>b.t&&!ST.hidden[b.id]).forEach(b=>{
+  ALL_PIDS.forEach(pid=>{[...(PROJ[pid].books||[]),...(ST.custom[pid]||[])].filter(b=>b.t&&!ST.hidden[b.id]&&!(ST.flags&&ST.flags.nolink&&ST.flags.nolink[b.id])).forEach(b=>{
     const e=ST.edits[b.id]||{};const n=normT(e.t||b.t),l=_ln(e.a||b.a);if(!n)return;
     prize.forEach(p=>{if(NOT_2026.has(p.id))return;const auth=(!l||!p.l||p.l===l);
       if((p.n===n&&auth)||(Math.min(n.length,p.n.length)>=8&&(p.n.endsWith(n)||n.endsWith(p.n))&&p.l===l))add(b.id,p.id);});});});
@@ -1478,7 +1478,13 @@ function tabBadge(){const t=document.querySelector('.tab[data-v="completed"]');i
 const LOCKED=['pz_2019'];
 function isLocked(id){return LOCKED.indexOf(id)>=0;}
 function lockNote(id){capToast('“'+((bmap()[id]||{}).t||'This book')+'” is locked as read on the Pulitzer page.');}
-function ensureLocks(){let ch=false;LOCKED.forEach(id=>{if(ST.reads[id]!==true){ST.reads[id]=true;ch=true;}});if(!ST.flags||typeof ST.flags!=='object')ST.flags={};if(!ST.flags.rrnow)ST.flags.rrnow={};return ch;}
+function seedOverstory(){if(!ST.flags||typeof ST.flags!=='object')ST.flags={};if(ST.flags.ovrr)return;
+  const id='c_overstory_rr';if(!ST.custom[PINNED])ST.custom[PINNED]=[];
+  if(!ST.custom[PINNED].some(b=>b.id===id))ST.custom[PINNED].push({id,t:'The Overstory',a:'Richard Powers',year:'2018'});
+  if(!ST.rereads)ST.rereads={};if(!ST.rereads[id])ST.rereads[id]={d:''};
+  if(!ST.flags.nolink)ST.flags.nolink={};ST.flags.nolink[id]=1;LK=null;
+  ST.flags.ovrr=1;sv();}
+function ensureLocks(){seedOverstory();let ch=false;LOCKED.forEach(id=>{if(ST.reads[id]!==true){ST.reads[id]=true;ch=true;}});if(!ST.flags||typeof ST.flags!=='object')ST.flags={};if(!ST.flags.rrnow)ST.flags.rrnow={};return ch;}
 {const _t=toggle;toggle=function(id){if(isLocked(id)){lockNote(id);return;}return _t.apply(this,arguments);};
  const _s=stopReading;stopReading=function(id){if(isLocked(id))return;return _s.apply(this,arguments);};
  const _u=unComplete;unComplete=function(id){if(isLocked(id)){lockNote(id);return;}return _u.apply(this,arguments);};
@@ -1491,12 +1497,7 @@ function rrToggle(id){ensureLocks();const snap=JSON.stringify(ST);const t=(bmap(
 function rrCancel(id){const snap=JSON.stringify(ST);delete ST.flags.rrnow[id];sv();render();showUndo('Stopped re-reading',()=>{ST=JSON.parse(snap);sv();render();});}
 function lockPatch(){LOCKED.forEach(id=>{const row=document.querySelector('.pzit[onclick*="'+id+'"]');if(!row||row.dataset.lk)return;row.dataset.lk='1';const ck=row.querySelector('.pzck');if(!ck)return;
   ck.setAttribute('onclick',"event.stopPropagation();lockNote('"+id+"')");ck.title='Locked as read';
-  const w=document.createElement('div');w.className='pzrrw';
-  const b=document.createElement('span');b.className='pzrr'+(rrNow(id)?' on':'');
-  b.innerHTML=rrNow(id)?'Finish re-read':'↻ Re-read';b.title=rrNow(id)?'Mark re-read finished':'Start a re-read';
-  b.setAttribute('onclick',"event.stopPropagation();rrToggle('"+id+"')");
-  if(rrNow(id)){const x=document.createElement('span');x.className='pzrr x';x.textContent='×';x.title='Cancel re-read';x.setAttribute('onclick',"event.stopPropagation();rrCancel('"+id+"')");w.appendChild(x);}
-  w.appendChild(b);row.appendChild(w);});}
+  });}
 {const _mb=mqBooks;mqBooks=function(){const out=_mb.apply(this,arguments);LOCKED.forEach(id=>{if(rrNow(id)){const bk=(bmap()[id])||{};const e=(ST.edits&&ST.edits[id])||{};const pz=(typeof PZ!=='undefined'?PZ.find(p=>'pz_'+p.yr===id):null)||{};out.push({t:e.t||bk.t||pz.t||'',a:e.a||bk.a||pz.a||'',y:pz.yr||''});}});return out;};}
 {const _r=render;render=function(){ensureLocks();const r=_r.apply(this,arguments);lockPatch();return r;};
  if(typeof rPz==='function'){const _p=rPz;rPz=function(){const r=_p.apply(this,arguments);lockPatch();return r;};}}
@@ -1505,7 +1506,7 @@ function lockPatch(){LOCKED.forEach(id=>{const row=document.querySelector('.pzit
 {const _af=addForm;addForm=function(pid){let h=_af.apply(this,arguments);if(!/add-a-/.test(h))return h;const ep=esc(pid);
   const row='<div class="ef-row"><label class="ef-lbl add-rr"><input type="checkbox" id="add-r-'+ep+'" onchange="document.getElementById(\'add-rw-'+ep+'\').style.display=this.checked?\'flex\':\'none\'"/> Re-read — log it twice</label></div><div class="ef-row" id="add-rw-'+ep+'" style="display:none"><span class="ef-lbl">First read</span><input type="date" class="ef-input" id="add-rd-'+ep+'" style="flex:1"/><span class="ef-lbl" style="opacity:.7">blank = before</span></div>';
   const i=h.lastIndexOf('</div>');return h.slice(0,i)+row+h.slice(i);};}
-{const _c2=confirmAdd;confirmAdd=function(pid){const c=document.getElementById('add-r-'+pid),d=document.getElementById('add-rd-'+pid);const rr=!!(c&&c.checked),rd=d?d.value.trim():'';const n0=(ST.custom[pid]||[]).length;_c2.apply(this,arguments);const L=ST.custom[pid]||[];if(rr&&L.length>n0){if(!ST.rereads)ST.rereads={};ST.rereads[L[L.length-1].id]={d:rd};sv();render();}};}
+{const _c2=confirmAdd;confirmAdd=function(pid){const c=document.getElementById('add-r-'+pid),d=document.getElementById('add-rd-'+pid);const rr=!!(c&&c.checked),rd=d?d.value.trim():'';const n0=(ST.custom[pid]||[]).length;_c2.apply(this,arguments);const L=ST.custom[pid]||[];if(rr&&L.length>n0){if(!ST.rereads)ST.rereads={};const nid=L[L.length-1].id;ST.rereads[nid]={d:rd};if(!ST.flags.nolink)ST.flags.nolink={};ST.flags.nolink[nid]=1;LK=null;sv();render();}};}
 
 // ── Export / Import ──
 function showToast(msg){const t=document.getElementById('toast');if(!t)return;t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
