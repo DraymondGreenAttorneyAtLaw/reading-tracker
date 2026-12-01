@@ -1500,7 +1500,14 @@ function repairOverstory(){if(!ST.flags||typeof ST.flags!=='object')ST.flags={};
 function repairOverstory3(){const F=ST.flags;if(F.ovfix3)return;
   Object.keys(ST.custom).forEach(k=>(ST.custom[k]||[]).forEach(b=>{if(b&&/^the overstory$/i.test((b.t||'').trim())&&!/^pq_/.test(b.id)&&ST.rereads&&ST.rereads[b.id])ST.rereads[b.id].nx=1;}));
   F.ovfix3=1;sv();}
-function ensureLocks(){repairOverstory();repairOverstory3();seedOverstory();let ch=false;LOCKED.forEach(id=>{if(ST.reads[id]!==true){ST.reads[id]=true;ch=true;}});if(!ST.flags||typeof ST.flags!=='object')ST.flags={};if(!ST.flags.rrnow)ST.flags.rrnow={};return ch;}
+function repairOverstory4(){const F=ST.flags;if(F.ovfix4)return;if(!F.nolink)F.nolink={};
+  const cp=[];Object.keys(ST.custom).forEach(k=>(ST.custom[k]||[]).forEach(b=>{if(b&&/^the overstory$/i.test((b.t||'').trim())&&!/^pq_/.test(b.id))cp.push({k,b});}));
+  cp.forEach((c,i)=>{const id=c.b.id;
+    if(i>0){ST.custom[c.k]=ST.custom[c.k].filter(x=>x.id!==id);if(ST.order&&ST.order[c.k])ST.order[c.k]=ST.order[c.k].filter(x=>x!==id);delete ST.rereads[id];delete ST.reads[id];delete ST.dates[id];delete ST.nolink;if(F.nolink)delete F.nolink[id];return;}
+    ST.reads[id]=false;delete ST.dates[id];ST.rnk=ST.rnk.filter(r=>r.id!==id);if(typeof dropFromTT==='function')dropFromTT(id);
+    ST.rereads[id]={d:'',nx:1};F.nolink[id]=1;});
+  F.ovfix4=1;LK=null;sv();}
+function ensureLocks(){if(ST.flags&&ST.flags.rrnow)delete ST.flags.rrnow;repairOverstory();repairOverstory3();repairOverstory4();seedOverstory();let ch=false;LOCKED.forEach(id=>{if(ST.reads[id]!==true){ST.reads[id]=true;ch=true;}});if(!ST.flags||typeof ST.flags!=='object')ST.flags={};return ch;}
 {const _t=toggle;toggle=function(id){if(isLocked(id)){lockNote(id);return;}return _t.apply(this,arguments);};
  const _s=stopReading;stopReading=function(id){if(isLocked(id))return;return _s.apply(this,arguments);};
  const _u=unComplete;unComplete=function(id){if(isLocked(id)){lockNote(id);return;}return _u.apply(this,arguments);};
@@ -1514,7 +1521,6 @@ function rrCancel(id){const snap=JSON.stringify(ST);delete ST.flags.rrnow[id];sv
 function lockPatch(){LOCKED.forEach(id=>{const row=document.querySelector('.pzit[onclick*="'+id+'"]');if(!row||row.dataset.lk)return;row.dataset.lk='1';const ck=row.querySelector('.pzck');if(!ck)return;
   ck.setAttribute('onclick',"event.stopPropagation();lockNote('"+id+"')");ck.title='Locked as read';
   });}
-{const _mb=mqBooks;mqBooks=function(){const out=_mb.apply(this,arguments);LOCKED.forEach(id=>{if(rrNow(id)){const bk=(bmap()[id])||{};const e=(ST.edits&&ST.edits[id])||{};const pz=(typeof PZ!=='undefined'?PZ.find(p=>'pz_'+p.yr===id):null)||{};out.push({t:e.t||bk.t||pz.t||'',a:e.a||bk.a||pz.a||'',y:pz.yr||''});}});return out;};}
 {const _r=render;render=function(){ensureLocks();const r=_r.apply(this,arguments);lockPatch();return r;};
  if(typeof rPz==='function'){const _p=rPz;rPz=function(){const r=_p.apply(this,arguments);lockPatch();return r;};}}
 
