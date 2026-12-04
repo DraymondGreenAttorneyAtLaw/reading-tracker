@@ -4,8 +4,8 @@
   "description": "Personal reading tracker \u2014 Pulitzer, Booker, and beyond",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#150b0a",
-  "theme_color": "#150b0a",
+  "background_color": "#F2F1EC",
+  "theme_color": "#F2F1EC",
   "orientation": "portrait-primary",
   "icons": [
     {
